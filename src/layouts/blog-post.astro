@@ -1,12 +1,12 @@
 ---
-import { Image } from 'astro:assets';
-import type { CollectionEntry } from 'astro:content';
-import BaseHead from '../components/base-head.astro';
-import Footer from '../components/footer.astro';
-import FormattedDate from '../components/formatted-date.astro';
-import Header from '../components/header.astro';
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import BaseHead from "../components/base-head.astro";
+import Footer from "../components/footer.astro";
+import FormattedDate from "../components/formatted-date.astro";
+import Header from "../components/header.astro";
 
-type Props = CollectionEntry<'blog'>['data'];
+type Props = CollectionEntry<"blog">["data"];
 
 const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
 ---

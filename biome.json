@@ -1,0 +1,12 @@
+{
+	"linter": {
+		"domains": {
+			"astro": "recommended"
+		}
+	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	}
+}
