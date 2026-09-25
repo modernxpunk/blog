@@ -16,6 +16,7 @@
 		"@astrojs/mdx": "^8.0.2",
 		"@astrojs/rss": "^4.0.19",
 		"@astrojs/sitemap": "^3.7.4",
+		"@astrojs/ts-plugin": "^1.10.12",
 		"@tailwindcss/vite": "^4.3.3",
 		"astro": "^7.3.5",
 		"sharp": "^0.35.0",
@@ -25,6 +26,7 @@
 		"esbuild": true
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.5.14"
+		"@biomejs/biome": "2.5.14",
+		"@tailwindcss/typography": "^0.5.20"
 	}
 }

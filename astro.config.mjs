@@ -13,28 +13,37 @@ export default defineConfig({
 
 	fonts: [
 		{
-			provider: fontProviders.local(),
+			provider: fontProviders.google(),
 			name: "IBM Plex Sans",
 			cssVariable: "--font-ibm-plex-sans",
 			fallbacks: ["sans-serif"],
-			options: {
-				variants: [
-					{
-						src: ["./src/assets/fonts/IBM_Plex_Serif/IBMPlexSerif-Regular.ttf"],
-						weight: 400,
-						style: "normal",
-						display: "swap",
-					},
-					{
-						src: ["./src/assets/fonts/IBM_Plex_Serif/IBMPlexSerif-Bold.ttf"],
-						weight: 700,
-						style: "normal",
-						display: "swap",
-					},
-				],
-			},
 		},
 	],
+
+	// fonts: [
+	// 	{
+	// 		provider: fontProviders.local(),
+	// 		name: "IBM Plex Sans",
+	// 		cssVariable: "--font-ibm-plex-sans",
+	// 		fallbacks: ["sans-serif"],
+	// 		options: {
+	// 			variants: [
+	// 				{
+	// 					src: ["./src/assets/fonts/IBM_Plex_Serif/IBMPlexSerif-Regular.ttf"],
+	// 					weight: 400,
+	// 					style: "normal",
+	// 					display: "swap",
+	// 				},
+	// 				{
+	// 					src: ["./src/assets/fonts/IBM_Plex_Serif/IBMPlexSerif-Bold.ttf"],
+	// 					weight: 700,
+	// 					style: "normal",
+	// 					display: "swap",
+	// 				},
+	// 			],
+	// 		},
+	// 	},
+	// ],
 
 	vite: {
 		plugins: [tailwindcss()],
