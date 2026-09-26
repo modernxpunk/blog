@@ -1,0 +1,18 @@
+---
+import BaseHead from "@/components/base-head.astro";
+import { SITE_DESCRIPTION, SITE_TITLE } from "@/consts";
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+	</head>
+	<body>
+		<header class="border-b border-border bg-surface-raised">
+			<nav class="container">modernpunk</nav>
+		</header>
+		<slot />
+		<footer>fasdfasdfadfasdfasdfasdfsdf</footer>
+	</body>
+</html>

@@ -1,18 +1,18 @@
 ---
-import BaseHead from "@/components/base-head.astro";
-import Footer from "@/components/footer.astro";
-import Header from "@/components/header.astro";
-import { SITE_DESCRIPTION, SITE_TITLE } from "@/consts";
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/main.astro";
+
+const posts = (await getCollection("blog")).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-	</head>
-	<body>
-		<Header />
-		<main>Hello</main>
-		<Footer />
-	</body>
-</html>
+<Layout>
+	<main>
+		{posts.map((post) => (
+      <a href={`/blog/${post.id}`}>
+        {post.id}
+      </a>
+    ))}
+	</main>
+</Layout>

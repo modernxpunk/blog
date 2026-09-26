@@ -1,0 +1,23 @@
+---
+title: "The OWASP Top 10: web security risks every builder should know"
+description: "A practical tour of the 2025 OWASP Top 10, with examples, first defenses, and a short review checklist."
+pubDate: 2026-09-26
+---
+
+The most useful security question is often simple: **what can a user make this application do that they should not be able to do?** The [OWASP Top 10:2025](https://top10.owasp.org/2025/) is a good place to start asking it. It groups common web application risks into ten categories. It is an awareness guide, not a complete security standard.
+
+## Start with the trust boundaries
+
+A browser request is a claim, not proof. A user ID in a URL does not prove ownership. A field hidden in the interface is still editable. A dependency downloaded during a build is still outside your codebase. Secure systems make those boundaries explicit, then check them where the decision is made.
+
+For example, an interface can hide an “Edit account” button, but the server must still decide whether the current user may edit that *specific* account. The check belongs next to the operation that changes data.
+
+## The 2025 risks, in plain English
+
+Select a category to see a concrete failure mode and a first defense. The labels and order follow OWASP’s 2025 list; the examples below are simplified for this guide.
+
+## A small review habit
+
+You do not need to solve all ten categories in one sprint. Pick one important user journey and walk through it as an attacker would: where does identity come from, who authorizes the action, what outside code is trusted, and what happens if a dependency fails?
+
+The Top 10 is a starting map. For deeper controls and verification, follow the [OWASP Application Security Verification Standard](https://owasp.org/www-project-application-security-verification-standard/) and the [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/). When a category applies to your product, read OWASP’s full guidance before choosing a fix.

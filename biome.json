@@ -1,7 +1,9 @@
 {
-	"linter": {
-		"domains": {
-			"astro": "recommended"
+	"$schema": "https://biomejs.dev/schemas/2.4.1/schema.json",
+	"html": {
+		"experimentalFullSupportEnabled": true,
+		"formatter": {
+			"enabled": true
 		}
 	},
 	"css": {
@@ -9,7 +11,14 @@
 			"tailwindDirectives": true
 		}
 	},
-	"html": {
-		"experimentalFullSupportEnabled": true
-	}
+	"files": {
+		"includes": ["**", "!!**/.astro"]
+	},
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  }
 }

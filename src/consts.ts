@@ -1,2 +1,2 @@
-export const SITE_TITLE = "Astro Blog";
-export const SITE_DESCRIPTION = "Welcome to my website!";
+export const SITE_TITLE = "ModernPunk — Field Notes";
+export const SITE_DESCRIPTION = "Practical notes on building a safer web.";
