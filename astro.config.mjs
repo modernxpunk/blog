@@ -5,23 +5,23 @@ import tailwindcss from "@tailwindcss/vite";
 
 // https://astro.build/config
 export default defineConfig({
-	site: "https://example.com",
-	integrations: [mdx(), sitemap()],
-	fonts: [
-		{
-			provider: fontProviders.google(),
-			name: "IBM Plex Sans",
-			cssVariable: "--font-ibm-plex-sans",
-			fallbacks: ["sans-serif"],
-		},
-	],
-	vite: {
-		plugins: [tailwindcss()],
-		server: {
-			watch: {
-				usePolling: true,
-				interval: 100,
-			},
-		},
-	},
+  site: "https://example.com",
+  integrations: [mdx(), sitemap()],
+  fonts: [
+    {
+      provider: fontProviders.google(),
+      name: "IBM Plex Sans",
+      cssVariable: "--font-ibm-plex-sans",
+      fallbacks: ["sans-serif"],
+    },
+  ],
+  vite: {
+    plugins: [tailwindcss()],
+    server: {
+      watch: {
+        usePolling: true,
+        interval: 100,
+      },
+    },
+  },
 });
