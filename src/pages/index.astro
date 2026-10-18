@@ -1,14 +1,16 @@
 ---
-import { getCollection } from "astro:content";
-import Layout from "@/layouts/main.astro";
+import { getCollection } from 'astro:content';
+import Layout from '@/layouts/main.astro';
 
-const posts = (await getCollection("blog")).sort(
+const posts = (await getCollection('blog')).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
 ---
 
 <Layout>
   <main>
-    {posts.map((post) => <a href={`/blog/${post.id}`}>{post.id}</a>)}
+    {posts.map((post) => (
+      <a href={`/blog/${post.id}`}>{post.id}</a>
+    ))}
   </main>
 </Layout>

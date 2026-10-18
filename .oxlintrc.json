@@ -1,4 +1,6 @@
 {
-  "plugins": ["typescript", "import", "react"],
-  "ignorePatterns": ["dist/", ".astro/", "node_modules/"]
+  "env": {
+    "astro": true,
+    "browser": true
+  }
 }
