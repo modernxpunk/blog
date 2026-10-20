@@ -14,10 +14,75 @@ For example, an interface can hide an “Edit account” button, but the server 
 
 ## The 2025 risks, in plain English
 
-Select a category to see a concrete failure mode and a first defense. The labels and order follow OWASP’s 2025 list; the examples below are simplified for this guide.
+Each category below pairs a concrete failure with a first defense. The labels and order follow OWASP’s 2025 list; the examples are simplified for this guide. Follow each heading to read OWASP’s full guidance.
+
+### [A01: Broken Access Control](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/)
+
+Access control decides which actions a user may take on which records. A signed-in customer changes an invoice ID in a URL and sees another customer’s invoice because the server checks only whether they are logged in.
+
+**First defense:** Check the user’s permission for the specific record on every read and write. Keep that check on the server, and deny access unless a rule explicitly permits it.
+
+### [A02: Security Misconfiguration](https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/)
+
+A safe feature can become unsafe when deployed with the wrong settings. A production error page exposes internal paths and connection details because development debugging is still enabled.
+
+**First defense:** Use a reviewed production configuration. Disable debug output and unused services, remove default credentials, and check deployed settings rather than assuming they match local settings.
+
+### [A03: Software Supply Chain Failures](https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/)
+
+Your application depends on code, build tools, and release systems maintained by others. A compromised dependency can steal build credentials during installation, before the application even starts.
+
+**First defense:** Track what you install, review dependency changes, and use a committed lockfile for repeatable installs. Restrict build credentials and keep dependencies patched. A locked version can still be vulnerable or malicious.
+
+### [A04: Cryptographic Failures](https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/)
+
+Sensitive data needs suitable protection while stored and while travelling between systems. If a stolen database contains passwords in plain text, the attacker can use those passwords immediately.
+
+**First defense:** Use a maintained password-hashing library for passwords and HTTPS for transport. Store encryption keys separately from the data they protect, and use established cryptographic libraries rather than designing your own scheme.
+
+### [A05: Injection](https://top10.owasp.org/2025/A05_2025-Injection/)
+
+Injection happens when an application treats supplied data as instructions. A search endpoint builds a database query by joining strings, allowing crafted search text to change what the query does.
+
+**First defense:** Use parameterized queries, which pass values separately from the query structure. Apply the same separation to other interpreters: avoid building shell commands from input, and escape browser output for the context where it appears.
+
+### [A06: Insecure Design](https://top10.owasp.org/2025/A06_2025-Insecure_Design/)
+
+Some failures come from the rules of a feature, even when its code follows those rules correctly. An account-recovery process accepts answers that anyone can find on the owner’s public profile.
+
+**First defense:** Describe how someone could misuse a feature before building it. Decide what proof each sensitive action requires; account recovery should verify control of an established recovery method rather than rely on public facts.
+
+### [A07: Authentication Failures](https://top10.owasp.org/2025/A07_2025-Authentication_Failures/)
+
+Authentication establishes who a user is. A login endpoint permits unlimited attempts, so an attacker can repeatedly try passwords leaked from other services until an account opens.
+
+**First defense:** Use established authentication components, limit repeated attempts, and support multi-factor authentication. Protect session tokens and invalidate sessions when they should end, including on logout.
+
+### [A08: Software or Data Integrity Failures](https://top10.owasp.org/2025/A08_2025-Software_or_Data_Integrity_Failures/)
+
+Integrity checks establish whether software or data has been altered. An automatic updater downloads and installs a changed release because it never verifies that a trusted publisher signed it.
+
+**First defense:** Verify release signatures against trusted keys before installation. Validate data received across trust boundaries, and avoid decoding untrusted data into objects that can execute code.
+
+### [A09: Security Logging and Alerting Failures](https://top10.owasp.org/2025/A09_2025-Security_Logging_and_Alerting_Failures/)
+
+An application can reject an attack yet leave its operators unaware that it happened. Thousands of failed logins go unnoticed because failures are neither recorded nor connected to an alert.
+
+**First defense:** Record useful security events, including access failures and permission changes, and alert someone who can respond. Keep passwords and session tokens out of logs. Test that an alert actually reaches its intended recipient.
+
+### [A10: Mishandling of Exceptional Conditions](https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/)
+
+Failures outside the normal flow can undermine otherwise sound checks. A permission service times out, and a catch block allows the operation so the request can continue.
+
+**First defense:** Define a safe outcome for each failure. An unavailable permission check should deny the protected operation. Handle timeouts, release resources, undo incomplete writes where needed, and test how the system behaves when dependencies fail.
 
 ## A small review habit
 
 You do not need to solve all ten categories in one sprint. Pick one important user journey and walk through it as an attacker would: where does identity come from, who authorizes the action, what outside code is trusted, and what happens if a dependency fails?
+
+- Verify identity and permission for each protected action.
+- Trace supplied data into queries, commands, and rendered pages.
+- Review the dependencies, secrets, and settings used to build and deploy the feature.
+- Trigger a dependency failure and check the result, cleanup, logs, and alerts.
 
 The Top 10 is a starting map. For deeper controls and verification, follow the [OWASP Application Security Verification Standard](https://owasp.org/www-project-application-security-verification-standard/) and the [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/). When a category applies to your product, read OWASP’s full guidance before choosing a fix.

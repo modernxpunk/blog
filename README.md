@@ -45,6 +45,8 @@ Any static assets, like images, can be placed in the `public/` directory.
 
 All commands are run from the root of the project, from a terminal:
 
+Use Node.js 24 LTS (see `.node-version`) and pnpm 10.34.7 (pinned in `package.json`).
+
 | Command                | Action                                           |
 | :--------------------- | :----------------------------------------------- |
 | `pnpm install`         | Installs dependencies                            |
@@ -53,6 +55,12 @@ All commands are run from the root of the project, from a terminal:
 | `pnpm preview`         | Preview your build locally, before deploying     |
 | `pnpm astro ...`       | Run CLI commands like `astro add`, `astro check` |
 | `pnpm astro -- --help` | Get help using the Astro CLI                     |
+
+## Continuous integration
+
+GitHub Actions runs on pull requests, pushes to `master`, and manual requests. It installs dependencies from the frozen lockfile, then checks formatting, lints, and builds the site. Run `pnpm format --check`, `pnpm lint --deny-warnings`, and `pnpm build` locally before pushing.
+
+The workflow uses read-only permissions, pins actions to release commits, and caches the pnpm store. Dependabot checks those action pins weekly. After the first run, make the `Checks` job a required check in the repository's branch rules to block merging failed checks.
 
 ## 👀 Want to learn more?
 
