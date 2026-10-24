@@ -8,6 +8,15 @@
     "preview": "astro preview",
     "lint": "oxlint",
     "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "check": "astro check --minimumFailingSeverity warning",
+    "test": "pnpm run test:quality-gate && pnpm run test:e2e",
+    "test:quality-gate": "node --test .agents/skills/repo-quality-gate/scripts/run.test.mjs",
+    "test:browser": "playwright test",
+    "test:e2e": "pnpm run build && pnpm run test:browser",
+    "quality:gate": "node .agents/skills/repo-quality-gate/scripts/run.mjs",
+    "validate": "pnpm run format:check && pnpm run lint --deny-warnings && pnpm run check && pnpm run test",
+    "security": "pnpm audit --audit-level high",
     "astro": "astro",
     "prepare": "husky"
   },
@@ -22,22 +31,22 @@
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@commitlint/cli": "^21.2.3",
     "@commitlint/config-conventional": "^21.2.3",
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/typography": "^0.5.20",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
     "oxfmt": "^0.73.0",
-    "oxlint": "^1.88.0"
+    "oxlint": "^1.88.0",
+    "typescript": "^6.0.3"
   },
   "lint-staged": {
     "*.{astro,js,jsx,ts,tsx,mjs,cjs}": "pnpm run lint"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24"
   },
-  "packageManager": "pnpm@10.34.7",
-  "allowScripts": {
-    "esbuild": true
-  }
+  "packageManager": "pnpm@10.34.7"
 }

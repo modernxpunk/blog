@@ -1,71 +1,87 @@
-# Astro Starter Kit: Blog
+# Astro blog and agent-ready project foundation
+
+A small static blog with Markdown/MDX articles, RSS, sitemaps, shared metadata,
+Tailwind typography, and self-hosted fonts. It keeps Codex and Claude Code on the
+same instructions and gives humans and agents the same verification commands.
+
+## Start locally
+
+Install Node 24 (see `.node-version`) and pnpm 10.34.7 (pinned in `package.json`).
+Use a Node version manager and the [official pnpm setup](https://pnpm.io/installation)
+if those versions are not available. No application credentials are required.
 
 ```sh
-pnpm create astro@latest -- --template blog
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm dev --background
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+The development URL is normally `http://localhost:4321`. Use `pnpm astro dev status`,
+`pnpm astro dev logs`, and `pnpm astro dev stop` to manage the background server.
+On Linux, `pnpm exec playwright install --with-deps chromium` also installs the
+browser's system libraries and may require administrator access.
 
-Features:
+## Commands
 
-- ✅ Minimal styling (make it your own!)
-- ✅ 100/100 Lighthouse performance
-- ✅ SEO-friendly with canonical URLs and Open Graph data
-- ✅ Sitemap support
-- ✅ RSS Feed support
-- ✅ Markdown & MDX support
+| Command                             | Purpose                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------ |
+| `pnpm check`                        | Check Astro, TypeScript, and JavaScript; errors and warnings fail.             |
+| `pnpm lint --deny-warnings`         | Lint source with Oxlint.                                                       |
+| `pnpm format` / `pnpm format:check` | Format files / verify formatting with Oxfmt.                                   |
+| `pnpm test` or `pnpm test:e2e`      | Build fresh output, then run desktop/mobile Chromium tests.                    |
+| `pnpm validate`                     | Formatting, lint, types, build, and browser tests in order.                    |
+| `pnpm quality:gate`                 | Final gate with automatic diff scope and READY/BLOCKED report.                 |
+| `pnpm test:quality-gate`            | Native Node regression tests for the gate runner.                              |
+| `pnpm security`                     | Network-dependent audit gate for unignored high/critical advisories.           |
+| `pnpm build`                        | Build static files into `dist/`.                                               |
+| `pnpm preview --background`         | Inspect a production build; manage with `pnpm astro preview status/logs/stop`. |
 
-## 🚀 Project Structure
+Tests cover article navigation/home links, metadata, local assets, RSS items,
+sitemap destinations, mobile overflow, and missing routes. They use port 4323,
+start their own preview, and fail if that port is occupied. Failure traces are
+saved under `test-results/`. Native Node tests cover the gate runner; the application has no pure business
+logic that needs a separate unit suite. Chromium smoke checks do not certify
+accessibility, every browser, visual design, or hosting configuration.
 
-Inside of your Astro project, you'll see the following folders and files:
+Astro's current checker requires TypeScript 6; do not upgrade to TypeScript 7
+until checker support is verified. A first uncached build downloads configured
+font assets; deployed pages serve those assets locally.
 
-```text
-├── public/
-├── src/
-│   ├── assets/
-│   ├── components/
-│   ├── content/
-│   ├── layouts/
-│   └── pages/
-├── astro.config.mjs
-├── README.md
-├── package.json
-└── tsconfig.json
-```
+## Repository map
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+- `src/content.config.ts`, `src/content/blog/`: article schema and trusted content.
+- `src/pages/`: index, static article routes, and RSS.
+- `src/layouts/`, `src/components/`, `src/styles/`: shared rendering and styles.
+- `tests/site.spec.ts`, `playwright.config.ts`: publishing/browser checks.
+- `AGENTS.md`: shared project instructions for Codex and current Claude Code.
+- `.agents/skills/repo-quality-gate/`: the final verification workflow, referenced from
+  `AGENTS.md`. Codex also discovers it as a skill; Claude reads the referenced file.
+- [Architecture](docs/architecture.md): data flow and trust boundaries.
+- [Agent workflow](docs/agent-workflow.md): research, debugging/review, permissions,
+  optional MCP setup, evaluation scenarios, dependency exceptions, and backlog.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+No agent client, MCP server, paid model, or account is required to run the checks.
+Manual instruction-loading checks are in the workflow because client versions
+and settings vary. No Claude-specific files or symlinks are needed.
 
-The `src/content/` directory contains "collections" of related Markdown and MDX documents. Use `getCollection()` to retrieve posts from `src/content/blog/`, and type-check your frontmatter using an optional schema. See [Astro's Content Collections docs](https://docs.astro.build/en/guides/content-collections/) to learn more.
+## Quality gates and production setup
 
-Any static assets, like images, can be placed in the `public/` directory.
+Husky runs staged lint and conventional-commit checks. Read-only GitHub CI installs
+from the lockfile, checks formatting/lint/types, audits dependencies, and runs
+Chromium tests against a fresh build. Failure traces are retained for seven days.
+Dependabot proposes npm and GitHub Action updates weekly. New dependencies have
+install scripts disabled unless listed in `pnpm-workspace.yaml`.
 
-## 🧞 Commands
+Two dependency advisories remain documented in the agent workflow; one exact
+unpatched build-cache advisory is acknowledged, and the moderate CSS-parser
+advisory remains below the high/critical gate. This is not a zero-vulnerability
+claim. Reassess both before changing the content or deployment trust model.
 
-All commands are run from the root of the project, from a terminal:
+Before reusing this foundation, set your site URL in `astro.config.mjs`, site text
+in `src/consts.ts`, content, icons, and fallback image. Hosting must build with
+`pnpm build` and serve `dist/`. A repository administrator must enable Dependabot
+alerts/security updates and require the `Checks` job in branch rules. Those remote
+settings and deployment are manual; this repository does not configure an account.
 
-Use Node.js 24 LTS (see `.node-version`) and pnpm 10.34.7 (pinned in `package.json`).
-
-| Command                | Action                                           |
-| :--------------------- | :----------------------------------------------- |
-| `pnpm install`         | Installs dependencies                            |
-| `pnpm dev`             | Starts local dev server at `localhost:4321`      |
-| `pnpm build`           | Build your production site to `./dist/`          |
-| `pnpm preview`         | Preview your build locally, before deploying     |
-| `pnpm astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `pnpm astro -- --help` | Get help using the Astro CLI                     |
-
-## Continuous integration
-
-GitHub Actions runs on pull requests, pushes to `master`, and manual requests. It installs dependencies from the frozen lockfile, then checks formatting, lints, and builds the site. Run `pnpm format --check`, `pnpm lint --deny-warnings`, and `pnpm build` locally before pushing.
-
-The workflow uses read-only permissions, pins actions to release commits, and caches the pnpm store. Dependabot checks those action pins weekly. After the first run, make the `Checks` job a required check in the repository's branch rules to block merging failed checks.
-
-## 👀 Want to learn more?
-
-Check out [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
-
-## Credit
-
-This theme is based off of the lovely [Bear Blog](https://github.com/HermanMartinus/bearblog/).
+The visual starter originated in [Astro's blog template](https://github.com/withastro/astro/tree/main/examples/blog),
+based on [Bear Blog](https://github.com/HermanMartinus/bearblog/).

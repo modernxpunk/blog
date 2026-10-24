@@ -41,10 +41,28 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Check formatting
-        run: pnpm run format --check
+        run: pnpm run format:check
 
       - name: Lint
         run: pnpm run lint --deny-warnings
 
-      - name: Build
-        run: pnpm run build
+      - name: Check types
+        run: pnpm run check
+
+      - name: Audit dependencies
+        run: pnpm run security
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build and test
+        run: pnpm run test
+
+      - name: Retain failure traces
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: browser-failures
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -14,8 +14,13 @@ pnpm-debug.log*
 
 
 # environment variables
-.env
-.env.production
+.env*
+!.env.example
+!.env.*.example
+
+# local agent settings and browser test output
+test-results/
+playwright-report/
 
 # macOS-specific files
 .DS_Store

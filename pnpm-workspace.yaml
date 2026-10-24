@@ -1,3 +1,9 @@
 allowBuilds:
   esbuild: true
   sharp: true
+
+auditConfig:
+  ignoreGhsas:
+    # Build-only remote-image cache; no shared user responses. No fix published.
+    # Reviewed 2026-10-24. Recheck on dependency updates; see docs/agent-workflow.md.
+    - GHSA-ch52-4w7c-c8xp

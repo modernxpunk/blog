@@ -77,22 +77,6 @@
   --tw-prose-pre-bg: var(--surface);
   --tw-prose-th-borders: var(--border);
   --tw-prose-td-borders: var(--border);
-  --tw-prose-invert-body: var(--muted);
-  --tw-prose-invert-headings: var(--foreground);
-  --tw-prose-invert-lead: var(--foreground);
-  --tw-prose-invert-links: var(--primary);
-  --tw-prose-invert-bold: var(--foreground);
-  --tw-prose-invert-counters: var(--secondary);
-  --tw-prose-invert-bullets: var(--secondary);
-  --tw-prose-invert-hr: var(--border);
-  --tw-prose-invert-quotes: var(--foreground);
-  --tw-prose-invert-quote-borders: var(--primary);
-  --tw-prose-invert-captions: var(--muted);
-  --tw-prose-invert-code: var(--secondary);
-  --tw-prose-invert-pre-code: var(--foreground);
-  --tw-prose-invert-pre-bg: rgb(0 0 0 / 50%);
-  --tw-prose-invert-th-borders: var(--border);
-  --tw-prose-invert-td-borders: var(--border);
 
   max-width: none;
 }

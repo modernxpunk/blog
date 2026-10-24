@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "prompt": "Is this feature ready to merge?", "should_trigger": true },
+    { "prompt": "Verify my changes.", "should_trigger": true },
+    { "prompt": "Run everything required before completion.", "should_trigger": true },
+    { "prompt": "Explain this function.", "should_trigger": false },
+    { "prompt": "Write a design proposal.", "should_trigger": false },
+    { "prompt": "Summarize architecture.md.", "should_trigger": false }
+  ]
+}
