@@ -14,9 +14,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
-const downloader = fileURLToPath(
-  new URL('../.agents/skills/design-taste-frontend/scripts/assets.mjs', import.meta.url),
-);
+const downloader = fileURLToPath(new URL('../scripts/assets.mjs', import.meta.url));
 const originalCredits = JSON.stringify([
   { file: 'assets/clip.webm', ref: 'archive:clip', credit: 'Original artist' },
 ]);

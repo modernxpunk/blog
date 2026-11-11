@@ -4,6 +4,6 @@ allowBuilds:
 
 auditConfig:
   ignoreGhsas:
-    # Build-only remote-image cache; no shared user responses. No fix published.
-    # Reviewed 2026-10-24. Recheck on dependency updates; see docs/agent-workflow.md.
+    # The remote-image cache only runs at build time.
+    # Unpatched at the 2026-10-24 review. Remove when a fix is available.
     - GHSA-ch52-4w7c-c8xp

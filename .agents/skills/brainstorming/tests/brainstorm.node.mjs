@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const scripts = fileURLToPath(new URL('../.agents/skills/brainstorming/scripts/', import.meta.url));
+const scripts = fileURLToPath(new URL('../scripts/', import.meta.url));
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([name]) => !name.startsWith('BRAINSTORM_')),
 );

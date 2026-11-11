@@ -12,13 +12,32 @@ export async function getStaticPaths() {
 type Props = CollectionEntry<'blog'>;
 
 const post = Astro.props;
+const { title, description, heroImage, pubDate, updatedDate } = post.data;
 const { Content } = await render(post);
+const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
 ---
 
-<Layout title={post.data.title} description={post.data.description} image={post.data.heroImage}>
+<Layout
+  title={title}
+  description={description}
+  image={heroImage}
+  article={{ pubDate, updatedDate }}
+>
   <main>
     <article class="prose">
-      <h1>{post.data.title}</h1>
+      <header>
+        <h1>{title}</h1>
+        <p>
+          Published <time datetime={pubDate.toISOString()}>{dateFormat.format(pubDate)}</time>
+          {updatedDate && (
+            <>
+              {' '}
+              · Updated{' '}
+              <time datetime={updatedDate.toISOString()}>{dateFormat.format(updatedDate)}</time>
+            </>
+          )}
+        </p>
+      </header>
       <Content />
     </article>
   </main>

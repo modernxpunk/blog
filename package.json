@@ -11,7 +11,7 @@
     "format:check": "oxfmt --check",
     "check": "astro check --minimumFailingSeverity warning",
     "test": "pnpm run test:quality-gate && pnpm run test:e2e",
-    "test:quality-gate": "node --test .agents/skills/repo-quality-gate/scripts/run.test.mjs tests/assets.node.mjs tests/brainstorm.node.mjs",
+    "test:quality-gate": "node --test .agents/skills/repo-quality-gate/scripts/run.test.mjs",
     "test:browser": "playwright test",
     "test:e2e": "pnpm run build && pnpm run test:browser",
     "quality:gate": "node .agents/skills/repo-quality-gate/scripts/run.mjs",

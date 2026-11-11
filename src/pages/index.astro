@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '@/layouts/main.astro';
+import { SITE_DESCRIPTION, SITE_TITLE } from '@/consts';
 
 const posts = (await getCollection('blog')).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
@@ -8,9 +9,15 @@ const posts = (await getCollection('blog')).sort(
 ---
 
 <Layout>
-  <main>
-    {posts.map((post) => (
-      <a href={`/blog/${post.id}`}>{post.data.title}</a>
-    ))}
+  <main class="container prose py-8">
+    <h1>{SITE_TITLE}</h1>
+    <p>{SITE_DESCRIPTION}</p>
+    <ul>
+      {posts.map((post) => (
+        <li>
+          <a href={`/blog/${post.id}/`}>{post.data.title}</a>
+        </li>
+      ))}
+    </ul>
   </main>
 </Layout>
