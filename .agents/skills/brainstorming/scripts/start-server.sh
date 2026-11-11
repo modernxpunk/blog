@@ -28,20 +28,17 @@ URL_HOST=""
 IDLE_TIMEOUT_MINUTES=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --project-dir)
-      PROJECT_DIR="$2"
-      shift 2
-      ;;
-    --host)
-      BIND_HOST="$2"
-      shift 2
-      ;;
-    --url-host)
-      URL_HOST="$2"
-      shift 2
-      ;;
-    --idle-timeout-minutes)
-      IDLE_TIMEOUT_MINUTES="$2"
+    --project-dir|--host|--url-host|--idle-timeout-minutes)
+      if [[ $# -lt 2 || -z "$2" || "$2" == --* ]]; then
+        echo "{\"error\": \"$1 requires a value\"}"
+        exit 1
+      fi
+      case "$1" in
+        --project-dir) PROJECT_DIR="$2" ;;
+        --host) BIND_HOST="$2" ;;
+        --url-host) URL_HOST="$2" ;;
+        --idle-timeout-minutes) IDLE_TIMEOUT_MINUTES="$2" ;;
+      esac
       shift 2
       ;;
     --open)
@@ -110,6 +107,12 @@ fi
 # keep everything this script and the server create owner-only.
 umask 077
 
+# Resolve paths before changing to the script directory below.
+if [[ -n "$PROJECT_DIR" ]]; then
+  mkdir -p -- "$PROJECT_DIR" || exit 1
+  PROJECT_DIR="$(cd -- "$PROJECT_DIR" && pwd -P)" || exit 1
+fi
+
 # Generate unique session directory
 SESSION_ID="$$-$(date +%s)"
 
@@ -129,7 +132,10 @@ LOG_FILE="${STATE_DIR}/server.log"
 SERVER_ID_FILE="${STATE_DIR}/server-instance-id"
 
 # Create fresh session directory with content and state peers
-mkdir -p "${SESSION_DIR}/content" "$STATE_DIR"
+mkdir -p "${SESSION_DIR}/content" "$STATE_DIR" || exit 1
+if [[ -z "$PROJECT_DIR" ]]; then
+  : > "${STATE_DIR}/temporary-session" || exit 1
+fi
 
 SERVER_ID=""
 if [[ -r /dev/urandom ]]; then

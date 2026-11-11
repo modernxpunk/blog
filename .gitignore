@@ -19,6 +19,7 @@ pnpm-debug.log*
 !.env.*.example
 
 # local agent settings and browser test output
+.superpowers/
 test-results/
 playwright-report/
 

@@ -30,9 +30,11 @@ pages serve their own assets.
   sitemaps. Change these together if the URL policy changes.
 - Keep shared metadata in BaseHead and site chrome in the layout. Introduce a
   separate module only when it owns a distinct rule or is reused.
-- Native Node tests cover the quality-gate runner. There is no application business logic to unit-test yet. Browser tests exercise the
-  current integration and publishing flows. Add focused unit tests when a real
-  parser, state transition, or calculation appears; do not add another runner by default.
+- Native Node tests cover the quality-gate runner, local asset-downloader file safety,
+  and companion session lifecycle. There is no application business logic to unit-test
+  yet. Browser tests exercise the current integration and publishing flows. Add focused
+  unit tests when a real parser, state transition, or calculation appears; do not add
+  another runner by default.
 - A database, authentication, uploads, remote content, or server rendering would
   change the trust boundaries. Record that decision and re-evaluate tests,
   dependency exceptions, deployment, and permissions before introducing it.

@@ -26,8 +26,9 @@
 // Metropolitan Museum of Art (Open Access). Video sources: Wikimedia Commons (with its web-sized webm
 // transcodes), the Internet Archive (its curated Prelinger Archives of films, public domain or Creative
 // Commons) and the NASA Image and Video Library. Zero dependencies, no API keys. Node 18+ (built-in fetch).
-import { readFileSync, writeFileSync, existsSync, mkdirSync, createWriteStream, unlinkSync } from 'node:fs';
-import { join, resolve, relative } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, createWriteStream } from 'node:fs';
+import { basename, dirname, join, resolve, relative } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 
 const UA = 'taste-skill-assets/2.0 (+https://github.com/Leonxlnx/taste-skill)';
@@ -704,14 +705,35 @@ async function search(query, opts) {
 
 // ---------- get ----------
 function creditsPath(opts) { return join(opts.to, 'credits.json'); }
-function readCredits(opts) { try { const j = JSON.parse(readFileSync(creditsPath(opts), 'utf8')); return Array.isArray(j) ? j : []; } catch { return []; } }
+function readCredits(opts) {
+  try {
+    const credits = JSON.parse(readFileSync(creditsPath(opts), 'utf8'));
+    if (!Array.isArray(credits)) throw new Error(`${creditsPath(opts)} must contain an array.`);
+    return credits;
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+}
 // A file name in the target folder that is free, or already belongs to this same picture.
 function targetFile(opts, stem, ext, ref, credits) {
   let file = join(opts.to, `${stem}.${ext}`);
   for (let k = 2; existsSync(file) && credits.find((c) => c.file === rel(file))?.ref !== ref; k++) file = join(opts.to, `${stem}-${k}.${ext}`);
   return file;
 }
-function recordCredit(opts, credits, entry) { writeFileSync(creditsPath(opts), JSON.stringify([...credits.filter((c) => c.file !== entry.file), entry], null, 1)); }
+function writeAtomic(file, data) {
+  const temporaryDir = mkdtempSync(join(dirname(file), '.asset-write-'));
+  try {
+    const temporaryFile = join(temporaryDir, basename(file));
+    writeFileSync(temporaryFile, data);
+    renameSync(temporaryFile, file);
+  } finally {
+    rmSync(temporaryDir, { recursive: true, force: true });
+  }
+}
+function recordCredit(opts, credits, entry) {
+  writeAtomic(creditsPath(opts), JSON.stringify([...credits.filter((c) => c.file !== entry.file), entry], null, 1));
+}
 async function getOne(ref, opts) {
   const m = String(ref).match(/^(openverse|commons|aic|met|archive|nasa):(.+)$/);
   if (!m) throw new Error('a ref looks like openverse:<id>, commons:<id>, aic:<id>, met:<id>, archive:<id> or nasa:<id>, as a search prints it.');
@@ -752,7 +774,7 @@ async function getOne(ref, opts) {
   const credits = readCredits(opts);
   const stem = slug(args.name || it.title) || `${src}-${slug(id).slice(0, 12)}`;
   const file = targetFile(opts, stem, ext, it.ref, credits);
-  writeFileSync(file, buf);
+  writeAtomic(file, buf);
   const entry = {
     file: rel(file), media: 'image', ref: it.ref, title: it.title, creator: it.creator || null, creatorUrl: it.creatorUrl, date: it.date,
     license: licenceLabel(it), licenseCode: it.license, licenseUrl: licenceUrl(it), creditRequired: creditRequired(it),
@@ -784,28 +806,37 @@ async function getVideo(it, src, id, opts) {
   try { r = await fetch(it.image, { headers: { 'User-Agent': UA, Accept: 'video/*' }, signal: AbortSignal.timeout(600000) }); }
   catch (e) { throw new Error(`the video did not download (${e.name === 'TimeoutError' ? 'timed out' : e.cause?.code || e.message}).`); }
   if (!r.ok) throw new Error(`the video did not load (HTTP ${r.status}).`);
-  const out = createWriteStream(file); const first512 = []; let kept = 0; let n = 0;
+  const temporaryDir = mkdtempSync(join(opts.to, '.asset-download-'));
+  const temporaryFile = join(temporaryDir, 'video');
+  const first512 = []; let kept = 0; let n = 0;
   try {
-    const reader = r.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read(); if (done) break;
-      n += value.length;
-      if (n > cap) { reader.cancel().catch(() => {}); throw new Error(`the clip passed the ${opts.maxMb} MB cap while downloading; choose a shorter clip or pass a larger --max-mb.`); }
-      if (kept < 524288) { first512.push(value); kept += value.length; }
-      if (!out.write(value)) await new Promise((res) => out.once('drain', res));
-    }
-    await new Promise((res, rej) => out.end((e) => (e ? rej(e) : res())));
-  } catch (e) { out.destroy(); try { unlinkSync(file); } catch {} throw e; }
-  if (!n) { try { unlinkSync(file); } catch {} throw new Error('the video was empty.'); }
+    await pipeline(r.body, async function* (chunks) {
+      for await (const value of chunks) {
+        n += value.length;
+        if (n > cap) throw new Error(`the clip passed the ${opts.maxMb} MB cap while downloading; choose a shorter clip or pass a larger --max-mb.`);
+        if (kept < 524288) { first512.push(value); kept += value.length; }
+        yield value;
+      }
+    }, createWriteStream(temporaryFile, { flags: 'wx' }));
+    if (!n) throw new Error('the video was empty.');
+    renameSync(temporaryFile, file);
+  } finally {
+    rmSync(temporaryDir, { recursive: true, force: true });
+  }
   const info = head.type === 'video/mp4' ? mp4Info(Buffer.concat(first512)) : {};
   const w = info.w || it.imageWidth; const h = info.h || it.imageHeight; const duration = info.duration || it.duration;
-  let poster = null;
+  let poster = credits.find((c) => c.file === rel(file) && c.ref === it.ref)?.poster;
+  if (!poster || !existsSync(resolve(poster))) poster = null;
   if (it.poster) {
     try {
       const pr = await fetch(it.poster, { headers: imageHeaders(it.poster), signal: AbortSignal.timeout(60000) });
       const pt = (pr.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-      if (pr.ok && WEB_TYPES[pt]) { poster = file.replace(/\.[^.]+$/, `-poster.${WEB_TYPES[pt]}`); writeFileSync(poster, Buffer.from(await pr.arrayBuffer())); }
-    } catch { poster = null; }
+      if (pr.ok && WEB_TYPES[pt]) {
+        const candidate = targetFile(opts, basename(file).replace(/\.[^.]+$/, '-poster'), WEB_TYPES[pt], it.ref, credits.map((c) => ({ file: c.poster, ref: c.ref })));
+        writeAtomic(candidate, Buffer.from(await pr.arrayBuffer()));
+        poster = candidate;
+      }
+    } catch {}
   }
   const entry = {
     file: rel(file), media: 'video', poster: poster ? rel(poster) : null, ref: it.ref, title: it.title, creator: it.creator || null, creatorUrl: it.creatorUrl, date: it.date,

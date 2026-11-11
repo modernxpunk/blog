@@ -31,7 +31,7 @@ browser's system libraries and may require administrator access.
 | `pnpm test` or `pnpm test:e2e`      | Build fresh output, then run desktop/mobile Chromium tests.                    |
 | `pnpm validate`                     | Formatting, lint, types, build, and browser tests in order.                    |
 | `pnpm quality:gate`                 | Final gate with automatic diff scope and READY/BLOCKED report.                 |
-| `pnpm test:quality-gate`            | Native Node regression tests for the gate runner.                              |
+| `pnpm test:quality-gate`            | Native Node tests for the gate, asset downloads, and companion sessions.       |
 | `pnpm security`                     | Network-dependent audit gate for unignored high/critical advisories.           |
 | `pnpm build`                        | Build static files into `dist/`.                                               |
 | `pnpm preview --background`         | Inspect a production build; manage with `pnpm astro preview status/logs/stop`. |
@@ -39,7 +39,8 @@ browser's system libraries and may require administrator access.
 Tests cover article navigation/home links, metadata, local assets, RSS items,
 sitemap destinations, mobile overflow, and missing routes. They use port 4323,
 start their own preview, and fail if that port is occupied. Failure traces are
-saved under `test-results/`. Native Node tests cover the gate runner; the application has no pure business
+saved under `test-results/`. Native Node tests cover the gate runner, asset downloader,
+and companion session lifecycle; the application has no pure business
 logic that needs a separate unit suite. Chromium smoke checks do not certify
 accessibility, every browser, visual design, or hosting configuration.
 
@@ -71,6 +72,13 @@ from the lockfile, checks formatting/lint/types, audits dependencies, and runs
 Chromium tests against a fresh build. Failure traces are retained for seven days.
 Dependabot proposes npm and GitHub Action updates weekly. New dependencies have
 install scripts disabled unless listed in `pnpm-workspace.yaml`.
+
+Formatting and linting exclude the imported skill packages named in `.oxfmtrc.json`
+and `.oxlintrc.json`; the project-owned quality gate remains checked. The imported
+asset downloader and companion launcher have local safety fixes covered by
+`tests/assets.node.mjs` and `tests/brainstorm.node.mjs`.
+Preserve those fixes when updating the skills. Visual-companion sessions under
+`.superpowers/` are ignored because they contain access keys and private mockups.
 
 Two dependency advisories remain documented in the agent workflow; one exact
 unpatched build-cache advisory is acknowledged, and the moderate CSS-parser

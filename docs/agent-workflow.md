@@ -46,7 +46,11 @@ commands. Pass `--base <branch>` to the helper for committed branch changes and
 runs formatting and Git whitespace checks; runtime content and configuration do
 not receive that reduction. Missing or failing checks produce BLOCKED with a
 nonzero exit; later checks are explicitly skipped. The full gate builds once
-before browser tests and includes native Node tests for its own runner.
+before browser tests and includes native Node tests for its own runner, asset
+downloader file safety, and companion session lifecycle. Imported skill packages
+are excluded from project formatting and linting; the project-owned gate and
+regression tests remain checked. Retain the downloader and companion scripts'
+local fixes when updating their imported packages.
 
 ```sh
 node .agents/skills/repo-quality-gate/scripts/run.mjs --base <base-branch>

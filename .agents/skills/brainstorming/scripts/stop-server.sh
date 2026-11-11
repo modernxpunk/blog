@@ -2,8 +2,8 @@
 # Stop the brainstorm server and clean up
 # Usage: stop-server.sh <session_dir>
 #
-# Kills the server process. Only deletes session directory if it's
-# under /tmp (ephemeral). Persistent directories (.superpowers/) are
+# Kills the server process. Only deletes sessions explicitly marked temporary
+# by start-server.sh. Persistent directories (.superpowers/) are
 # kept so mockups can be reviewed later.
 
 SESSION_DIR="$1"
@@ -109,8 +109,8 @@ if [[ -f "$PID_FILE" ]]; then
   rm -f "$PID_FILE" "$SERVER_ID_FILE" "${STATE_DIR}/server.log"
   mark_stopped "stop-server.sh"
 
-  # Only delete ephemeral /tmp directories
-  if [[ "$SESSION_DIR" == /tmp/* ]]; then
+  # A project can live under /tmp too; its mockups must survive shutdown.
+  if [[ "$SESSION_DIR" == /tmp/* && -f "${STATE_DIR}/temporary-session" ]]; then
     rm -rf "$SESSION_DIR"
   fi
 
