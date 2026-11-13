@@ -90,6 +90,8 @@ export type RenderStats = {
 };
 
 const EPSILON = 1e-6;
+// Clipped and BSP-split walls can round the same coordinate to either side of a texel boundary.
+const TEXEL_EPSILON = 1e-9;
 export const NEAR = 0.04;
 
 export function portalFloor(wall: Wall) {
@@ -417,6 +419,8 @@ export class Renderer {
   private depth = new Float32Array(0);
   private closed = new Uint8Array(0);
   private skyColumns = new Uint16Array(0);
+  private floorHeights: number[] = [];
+  private ceilingHeights: number[] = [];
 
   constructor(canvas: HTMLCanvasElement) {
     const context = canvas.getContext('2d', { alpha: false });
@@ -467,6 +471,13 @@ export class Renderer {
     depthBuffer.fill(Infinity);
     closed.fill(0);
     if (planes) {
+      const { floorHeights, ceilingHeights } = this;
+      floorHeights.length = 0;
+      ceilingHeights.length = 0;
+      for (const sector of map.sectors) {
+        if (!floorHeights.includes(sector.floor)) floorHeights.push(sector.floor);
+        if (!ceilingHeights.includes(sector.ceiling)) ceilingHeights.push(sector.ceiling);
+      }
       if (style === 'textured') {
         for (let x = 0; x < width; x++) {
           const angle = camera.angle + Math.atan((x + 0.5 - centerX) / focal);
@@ -476,8 +487,10 @@ export class Renderer {
       for (let y = 0; y < height; y++) {
         const upper = y + 0.5 < horizon;
         const elevation = (horizon - y - 0.5) / focal;
-        for (const sector of map.sectors) {
-          const depth = ((upper ? sector.ceiling : sector.floor) - camera.z) / elevation;
+        const materials = upper ? ceilingMaterials : floorMaterials;
+        const skyRow = Math.floor((y * skyHeight) / horizon) * skyWidth;
+        for (const planeHeight of upper ? ceilingHeights : floorHeights) {
+          const depth = (planeHeight - camera.z) / elevation;
           if (depth < NEAR || depth > 48) continue;
           const step = depth / focal;
           const offset = (0.5 - centerX) * step;
@@ -485,19 +498,24 @@ export class Renderer {
           let worldY = camera.y + sin * depth + cos * offset;
           const dx = -sin * step;
           const dy = cos * step;
-          const materials = upper ? ceilingMaterials : floorMaterials;
-          const surface = materials[sector.material ?? sector.id] ?? materials[0];
-          const light = lightAt(depth, shade, sector, time);
-          const lightOffset = light * tileSize * tileSize;
-          const skyRow =
-            upper && sector.id === courtyardSector
-              ? Math.floor((y * skyHeight) / horizon) * skyWidth
-              : -1;
+          let previousSector: Sector | null = null;
+          let surface = materials[0];
+          let light = 15;
+          let lightOffset = 0;
           for (let x = 0, i = y * width; x < width; x++, i++, worldX += dx, worldY += dy) {
-            if (depth >= depthBuffer[i] || map.sectorAt(worldX, worldY) !== sector) continue;
+            if (depth >= depthBuffer[i]) continue;
+            const sector = map.sectorAt(worldX, worldY);
+            if (!sector || (upper ? sector.ceiling : sector.floor) !== planeHeight) continue;
             depthBuffer[i] = depth;
+            if (sector !== previousSector) {
+              previousSector = sector;
+              surface = materials[sector.material ?? sector.id] ?? materials[0];
+              light = lightAt(depth, shade, sector, time);
+              lightOffset = light * tileSize * tileSize;
+            }
             if (style === 'textured') {
-              if (skyRow >= 0) pixels[i] = skyPixels[skyRow + this.skyColumns[x]];
+              if (upper && sector.id === courtyardSector)
+                pixels[i] = skyPixels[skyRow + this.skyColumns[x]];
               else {
                 const tileX = Math.floor(worldX * tileSize) & (tileSize - 1);
                 const tileY = Math.floor(worldY * tileSize) & (tileSize - 1);
@@ -578,7 +596,7 @@ export class Renderer {
         const depth = 1 / inverseDepth;
         const u = ((1 - t) * u0 * d0 + t * u1 * d1) * depth;
         const scale = focal * inverseDepth;
-        const textureX = Math.floor(u * tileSize) & (tileSize - 1);
+        const textureX = Math.floor(u * tileSize + TEXEL_EPSILON) & (tileSize - 1);
         const light = lightAt(depth, shade, sector, time);
         const lightOffset = light * tileSize * tileSize;
         let drewColumn = false;
@@ -607,7 +625,8 @@ export class Renderer {
               if (edge) pixels[i] = wire;
             } else if (style === 'flat') pixels[i] = material.flat[light];
             else {
-              const textureY = (-Math.floor(v * tileSize) & (tileSize - 1)) * tileSize;
+              const textureY =
+                (-Math.floor(v * tileSize + TEXEL_EPSILON) & (tileSize - 1)) * tileSize;
               pixels[i] = material.texture[lightOffset + textureY + textureX];
             }
           }

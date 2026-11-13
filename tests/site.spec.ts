@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { articleDate } from '../src/content/article-date';
 
 async function xmlLinks(page: Page, request: APIRequestContext, path: string, selector: string) {
   const response = await request.get(path);
@@ -102,6 +103,14 @@ test('read an article and return home with valid metadata and assets', async ({
   );
 });
 
+test('frontmatter dates reject rollover and missing values', ({ isMobile }) => {
+  test.skip(isMobile, 'Date validation is identical on both viewports');
+  for (const date of ['2026-02-30', new Date('2026-03-02'), null]) {
+    expect(articleDate.safeParse(date).success).toBe(false);
+  }
+  expect(articleDate.parse('2024-02-29').toISOString()).toBe('2024-02-29T00:00:00.000Z');
+});
+
 test('robots, RSS, and sitemap agree on the published URLs', async ({
   page,
   request,
@@ -133,7 +142,7 @@ test('robots, RSS, and sitemap agree on the published URLs', async ({
   );
   expect(feed.origin).toBe(canonical.origin);
   const feedLinks = await xmlLinks(page, request, feed.pathname, 'rss > channel > item > link');
-  expect(feedLinks.sort()).toEqual(articleURLs.sort());
+  expect(feedLinks).toEqual(articleURLs);
 
   const sitemapFiles = await xmlLinks(
     page,

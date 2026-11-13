@@ -217,3 +217,24 @@ test('every classic enemy changes its walking pixels and transitions through com
     });
   }
 });
+
+test('a killed flying enemy falls and its corpse stays on the floor', () => {
+  const game = new Simulation();
+  const enemy = { ...enemyAt(game, 5.6, 4.5, 1), kind: 'cacodemon' as const };
+  game.drones = [enemy];
+  advance(game, 12);
+  const floor = game.world.sectorAt(enemy.x, enemy.y)!.floor;
+  expect(game.activeSprites()[0].z).toBeGreaterThan(floor);
+
+  aimAt(game, enemy);
+  game.tick(fire);
+  expect(enemy.state).toBe('death');
+  const deathHeight = game.activeSprites()[0].z;
+  advance(game, 15);
+  expect(game.activeSprites()[0].z).toBeLessThan(deathHeight);
+  advance(game, 16);
+  expect(enemy.state).toBe('corpse');
+  expect(game.activeSprites()[0].z).toBe(floor);
+  advance(game, 60);
+  expect(game.activeSprites()[0].z).toBe(floor);
+});

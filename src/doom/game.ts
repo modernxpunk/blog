@@ -832,7 +832,7 @@ export function mountGame(root: HTMLElement) {
         return;
       }
       if (!locked && document.activeElement !== canvas) return;
-      if (event.code === 'Tab' && !event.shiftKey) {
+      if (event.code === 'KeyM' && !event.altKey && !event.ctrlKey && !event.metaKey) {
         event.preventDefault();
         if (!event.repeat) setAutomap(automap.hasAttribute('hidden'));
         return;
@@ -864,7 +864,14 @@ export function mountGame(root: HTMLElement) {
     options,
   );
   document.addEventListener('keyup', (event) => keyCodes.delete(event.code), options);
-  canvas.addEventListener('blur', () => keyCodes.clear(), options);
+  canvas.addEventListener(
+    'blur',
+    () => {
+      keyCodes.clear();
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+    },
+    options,
+  );
   root.addEventListener(
     'focusout',
     (event) => {
@@ -877,7 +884,7 @@ export function mountGame(root: HTMLElement) {
     () => {
       const wasLocked = locked;
       locked = document.pointerLockElement === canvas;
-      if (wasLocked && !locked && automap.hidden) pause(true);
+      if (wasLocked && !locked && automap.hidden && document.activeElement === canvas) pause(true);
     },
     options,
   );

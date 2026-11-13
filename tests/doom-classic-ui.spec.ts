@@ -34,8 +34,10 @@ test('classic HUD, walking weapon, automap, and save slot use live game state', 
   await expect(field('ammo')).toHaveText('—');
   await expect(game.locator('[data-weapon-art="fist"]')).toBeVisible();
 
-  await page.keyboard.press('Tab');
+  await page.keyboard.press('m');
   await expect(field('automap')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(field('map-out')).toBeFocused();
   const mapFrame = () =>
     field('automap-view').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
   const original = await mapFrame();
@@ -48,6 +50,8 @@ test('classic HUD, walking weapon, automap, and save slot use live game state', 
   await page.keyboard.press('Escape');
   await expect(field('automap')).toBeHidden();
   await expect(game).toHaveAttribute('data-game-state', 'playing');
+  await page.keyboard.press('Tab');
+  await expect(field('pause')).toBeFocused();
 
   await page.keyboard.press('Escape');
   await field('save').click();
@@ -70,6 +74,20 @@ test('classic HUD, walking weapon, automap, and save slot use live game state', 
   await expect(game).toHaveAttribute('data-game-state', 'playing');
   await page.keyboard.press('Escape');
   await expect(field('message')).toContainText('E4M1');
+});
+
+test('the whole status bar fits during play on a short landscape phone', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'The landscape layout requires a coarse pointer');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.goto('/blog/the-math-behind-doom/#play');
+  const game = page.locator('[data-doom-game]');
+  await game.getByRole('button', { name: 'Start mission' }).tap();
+  await expect(game).toHaveAttribute('data-game-state', 'playing');
+  await expect(game.getByRole('group', { name: 'Mission HUD' })).toBeInViewport({ ratio: 1 });
 });
 
 test('normal and secret exits show intermission and continue to the right map', async ({

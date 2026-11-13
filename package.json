@@ -14,6 +14,7 @@
     "test:quality-gate": "node --test .agents/skills/repo-quality-gate/scripts/run.test.mjs",
     "test:browser": "playwright test",
     "test:e2e": "pnpm run build && pnpm run test:browser",
+    "smoke:public": "node scripts/smoke-public.mjs",
     "quality:gate": "node .agents/skills/repo-quality-gate/scripts/run.mjs",
     "validate": "pnpm run format:check && pnpm run lint --deny-warnings && pnpm run check && pnpm run test",
     "security": "pnpm audit --audit-level high",

@@ -6,7 +6,8 @@ contributed MDX before building because it can execute code.
 ## Publishing flow
 
 1. `src/content.config.ts` validates the frontmatter for posts in `src/content/blog/`.
-2. The home page lists posts newest first. `src/pages/blog/[...slug].astro` builds
+   Write dates as quoted `YYYY-MM-DD` strings so invalid dates fail the build.
+2. The home page and RSS list posts newest first. `src/pages/blog/[...slug].astro` builds
    one page per collection ID under `/blog/`. Home, RSS, and sitemap links use
    the same paths with a trailing slash.
 3. `src/layouts/main.astro` provides the shared page layout.

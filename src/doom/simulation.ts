@@ -30,6 +30,8 @@ const playerRadius = 0.18;
 const playerHeight = 0.76;
 const eyeHeight = 0.55;
 const stepHeight = 0.32;
+const pickupHeight = 0.34;
+const deathDuration = 0.48;
 const turn = Math.PI * 2;
 const keyColors = ['blue', 'yellow', 'red'] as const;
 const liftSwitch = { x: 19.65, y: 15.55 };
@@ -156,6 +158,7 @@ const itemLayout: [string, number, number][] = [
   ['skull-yellow', 21.55, 16.65],
   ['key-red', 22.55, 15.55],
 ];
+const pickupKinds = new Set(itemLayout.map(([kind]) => kind));
 
 const alternatePositions: [number, number][] = [
   [8.5, 3.45],
@@ -717,8 +720,13 @@ export class Simulation {
     const rule = monsterRules[enemy.kind];
     const sector = this.world.sectorAt(enemy.x, enemy.y);
     if (!sector) return 0;
-    const hover = rule.flying ? 0.3 + Math.sin(this.elapsed * 4 + enemy.x) * 0.07 : 0;
-    return sector.floor + Math.max(0, Math.min(hover, sector.ceiling - sector.floor - rule.height));
+    if (!rule.flying || enemy.state === 'corpse') return sector.floor;
+    const dying = enemy.state === 'death';
+    const time = dying ? this.elapsed - enemy.phase : this.elapsed;
+    const hover = 0.3 + Math.sin(time * 4 + enemy.x) * 0.07;
+    const height = Math.max(0, Math.min(hover, sector.ceiling - sector.floor - rule.height));
+    const fall = dying ? Math.max(0, 1 - enemy.phase / deathDuration) : 1;
+    return sector.floor + height * fall;
   }
 
   private wake(enemy: Enemy) {
@@ -759,7 +767,7 @@ export class Simulation {
     const rule = monsterRules[enemy.kind];
     enemy.phase += dt;
     if (enemy.health <= 0) {
-      if (enemy.phase >= 0.48) enemy.state = 'corpse';
+      if (enemy.phase >= deathDuration) enemy.state = 'corpse';
       return;
     }
     const sector = this.world.sectorAt(enemy.x, enemy.y);
@@ -1037,12 +1045,11 @@ export class Simulation {
 
   private collectItems() {
     for (const item of this.items) {
-      if (
-        item.taken ||
-        Math.hypot(item.x - this.camera.x, item.y - this.camera.y) > 0.46 ||
-        Math.abs(this.floorAt(item) - this.feet) > 0.27
-      )
-        continue;
+      if (item.taken || Math.hypot(item.x - this.camera.x, item.y - this.camera.y) > 0.46) continue;
+      const floor = this.floorAt(item);
+      if (Math.abs(floor - this.feet) > 0.27) continue;
+      const reachHeight = Math.max(floor, this.feet) + pickupHeight / 2;
+      if (this.trace(this.camera, item, reachHeight) < 1) continue;
       if (!this.pickup(item.kind)) continue;
       item.taken = true;
       this.message = `Picked up ${item.kind.replaceAll('-', ' ')}`;
@@ -1151,7 +1158,8 @@ export class Simulation {
       );
     }
     for (const item of this.items) {
-      if (!item.taken) put(item, this.floorAt(item), 'pickup', 0.35, 0.34, objectArt(item.kind));
+      if (!item.taken)
+        put(item, this.floorAt(item), 'pickup', 0.35, pickupHeight, objectArt(item.kind));
     }
     for (const barrel of this.barrels) {
       if (barrel.health > 0)
@@ -1260,7 +1268,9 @@ export class Simulation {
             typeof value[1] === 'number' &&
             value[1] >= 0 &&
             value[1] <= 1,
-        ) && saved.doors.length === initial.doors.length,
+        ) &&
+        saved.doors.length === initial.doors.length &&
+        new Set(saved.doors.map(([id]) => id)).size === saved.doors.length,
       drones:
         array(saved.drones, (value) => {
           const enemy = value as Enemy;
@@ -1275,7 +1285,7 @@ export class Simulation {
         const item = value as Item;
         return (
           shape(item, initial.items[0]) &&
-          Boolean(objectArt(item.kind)) &&
+          pickupKinds.has(item.kind) &&
           Boolean(next.world.sectorAt(item.x, item.y))
         );
       }),

@@ -67,11 +67,14 @@ When updating either tool, run its tests with `node --test <path>`.
 - `.agents/skills/brainstorming/tests/brainstorm.node.mjs`
 
 Keep `.superpowers/` session files local because they contain access keys and private
-mockups. The build-cache audit exception and its rationale are in `pnpm-workspace.yaml`.
+mockups.
 
 Build with `pnpm build` and serve `dist/`. Set `site` in `astro.config.mjs` to the
-public URL when changing domains. Enable Dependabot alerts and security updates
-and require the `Checks` job in GitHub branch rules.
+public URL when changing domains. After publishing, run `pnpm smoke:public` to
+check that the public homepage, DOOM article, RSS, robots file, and sitemap serve
+direct HTTP 200 responses. Pass a URL as an argument to check another host.
+Enable Dependabot alerts and security updates and require the `Checks` job in
+GitHub branch rules.
 
 The visual starter originated in [Astro's blog template](https://github.com/withastro/astro/tree/main/examples/blog),
 based on [Bear Blog](https://github.com/HermanMartinus/bearblog/).

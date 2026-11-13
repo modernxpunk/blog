@@ -107,6 +107,49 @@ test('BSP occlusion reduces projections without changing a frame', () => {
   assert.notDeepEqual(frame.data, courtyardReference);
   renderer.draw(world, courtyard, { doors, style: 'flat' });
   assert.notDeepEqual(frame.data.slice(center, center + 4), skyPixel);
+
+  const splitWall = { ...camera, x: 9.5, y: 3.5, z: 0.69, angle: (3 * Math.PI) / 2 };
+  renderer.draw(world, splitWall, { doors, mode: 'frustum' });
+  const splitWallReference = frame.data.slice();
+  renderer.draw(world, splitWall, { doors });
+  assert.deepEqual(frame.data, splitWallReference);
+
+  const variant = makeWorld(1, 13);
+  const landing = { ...camera, x: 20.2, y: 7.2, z: 0.65, angle: Math.PI / 2 };
+  renderer.draw(variant, landing, { doors, mode: 'frustum' });
+  const landingReference = frame.data.slice();
+  renderer.draw(variant, landing, { doors });
+  assert.deepEqual(frame.data, landingReference);
+});
+
+test('sectors sharing a plane keep separate sky and lighting as heights change', () => {
+  const { frame, renderer } = frameRenderer();
+  const map = { ...makeWorld(), walls: [] };
+  const camera = { x: 19, y: 7.5, z: 0.75, angle: 0, fov: Math.PI / 2 };
+  const options = { mode: 'frustum' } as const;
+  const pixel = (x: number, y: number) => {
+    const offset = (y * frame.width + x) * 4;
+    return frame.data.slice(offset, offset + 4);
+  };
+
+  renderer.draw(map, camera, options);
+  const sky = pixel(30, 5);
+  const ceiling = pixel(65, 5);
+  const floor = pixel(70, 62);
+  renderer.draw(map, camera, { ...options, shade: false });
+  assert.deepEqual(pixel(30, 5), sky);
+  assert.notDeepEqual(pixel(65, 5), ceiling);
+
+  map.sectors[6].ceiling = 1.3;
+  map.sectors[6].floor = map.sectors[2].floor;
+  renderer.draw(map, camera, options);
+  assert.deepEqual(pixel(30, 5), sky);
+  assert.notDeepEqual(pixel(65, 5), ceiling);
+  assert.notDeepEqual(pixel(70, 62), floor);
+
+  map.sectors[6].ceiling = map.sectors[2].ceiling;
+  renderer.draw(map, camera, options);
+  assert.deepEqual(pixel(65, 5), ceiling);
 });
 
 test('a raised window shows the adjoining sector and clips sprites at its sill and lintel', () => {

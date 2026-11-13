@@ -233,7 +233,7 @@ const weaponSlots = [
   <p class="instructions" id="doom-controls" tabindex="-1">
     <span class="keyboard-instructions">
       WASD moves, Shift runs, and arrow keys turn. Click the view to aim with the mouse. Space
-      fires, E uses doors and switches, 1–7 select weapons, Tab opens the automap, and Esc pauses.
+      fires, E uses doors and switches, 1–7 select weapons, M opens the automap, and Esc pauses.
     </span>
     <span class="touch-instructions">
       Drag the view to aim. Hold the arrows to move or turn. Tap Fire to shoot and Use near a door
@@ -938,14 +938,22 @@ const weaponSlots = [
 
     .viewport {
       grid-area: 1 / 1;
-      align-self: center;
+      align-self: end;
+    }
+
+    .hud {
+      grid-area: 2 / 1;
+      align-self: start;
+    }
+
+    :is(.viewport, .hud) {
       justify-self: center;
-      width: min(100%, calc((100svh - 7rem) * 16 / 9));
+      width: min(100%, calc((100svh - 8rem) * 16 / 9));
     }
 
     .touch-controls {
-      grid-area: 1 / 2;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-area: 1 / 2 / span 2;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       align-self: center;
       padding: 0.35rem;
     }
@@ -954,7 +962,7 @@ const weaponSlots = [
       grid-column: 1 / -1;
     }
 
-    .doom-game > :not(.viewport, .touch-controls) {
+    .doom-game > :not(.viewport, .hud, .touch-controls) {
       grid-column: 1 / -1;
     }
   }

@@ -69,6 +69,16 @@ test('a save restores moving enemies, gate state, the lift and active shots', ()
     'Invalid DOOM save',
   );
   expect(() => Simulation.restore({ ...game.snapshot(), camera: { x: 900, y: 900 } })).toThrow();
+  const snapshot = game.snapshot();
+  expect(() =>
+    Simulation.restore({ ...snapshot, doors: [snapshot.doors[0], snapshot.doors[0]] }),
+  ).toThrow('Invalid DOOM save');
+  expect(() =>
+    Simulation.restore({
+      ...snapshot,
+      items: [{ ...snapshot.items[0], kind: 'puff' }, ...snapshot.items.slice(1)],
+    }),
+  ).toThrow('Invalid DOOM save');
 });
 
 test('every campaign variant places the matching key before its gate and routes exits', () => {
@@ -142,6 +152,23 @@ test('placed pickups grant the full arsenal, backpack, armor, health, keys and t
   position(suit, 21.35, 8.1);
   tick(suit, 60);
   expect(suit.health).toBe(100);
+});
+
+test('a window sill blocks nearby pickups', () => {
+  const game = new Simulation();
+  const item = { x: 7.05, y: 3.5, kind: 'bullets', taken: false };
+  game.items = [item];
+  const ammo = game.ammo.bullets;
+
+  position(game, 6.65, 3.5);
+  tick(game);
+  expect(item.taken).toBe(false);
+  expect(game.ammo.bullets).toBe(ammo);
+
+  position(game, 7.35, 3.5);
+  tick(game);
+  expect(item.taken).toBe(true);
+  expect(game.ammo.bullets).toBe(ammo + 10);
 });
 
 test('a pressed crusher switch moves the ceiling, kills the player and freezes the level', () => {
