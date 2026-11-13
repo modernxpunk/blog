@@ -1,0 +1,531 @@
+---
+interface Props {
+  chapter: number;
+}
+
+type Range = {
+  id: string;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  unit?: string;
+};
+type Choice = { id: string; label: string; options: [string, string][] };
+type Toggle = { id: string; label: string; checked: boolean };
+type Lab = {
+  views: [string, string][];
+  controls: (Range | Choice | Toggle)[];
+  readouts: [string, string][];
+  actions?: [string, string][];
+  note?: string;
+};
+
+const { chapter } = Astro.props;
+const x = { id: 'x', label: 'Player X', min: 0, max: 25, step: 0.1, value: 3.5 };
+const y = { id: 'y', label: 'Player Y', min: 0, max: 20, step: 0.1, value: 4.5 };
+const yaw = { id: 'yaw', label: 'Camera angle', min: -180, max: 180, step: 1, value: 0, unit: '°' };
+const fov = {
+  id: 'fov',
+  label: 'Horizontal field of view',
+  min: 40,
+  max: 120,
+  step: 1,
+  value: 75,
+  unit: '°',
+};
+const mode: Choice = {
+  id: 'mode',
+  label: 'Visibility method',
+  options: [
+    ['bsp', 'BSP, front to back'],
+    ['naive', 'Naive processing'],
+    ['backface', 'Backface culling'],
+    ['frustum', 'Frustum culling'],
+  ],
+};
+const detail = {
+  id: 'detail',
+  label: 'Wall subdivision',
+  min: 1,
+  max: 4,
+  step: 1,
+  value: 2,
+  unit: '×',
+};
+const resolution: Choice = {
+  id: 'resolution',
+  label: 'Internal resolution',
+  options: [
+    ['320', '320 × 200'],
+    ['160', '160 × 100'],
+    ['480', '480 × 300'],
+    ['640', '640 × 400'],
+  ],
+};
+const traversalActions: [string, string][] = [
+  ['play', 'Play'],
+  ['pause', 'Pause'],
+  ['previous', 'Previous step'],
+  ['next', 'Next step'],
+  ['reset', 'Reset'],
+];
+const labs: Record<number, Lab> = {
+  1: {
+    views: [
+      ['map', 'World coordinates'],
+      ['frame', 'First-person view'],
+    ],
+    controls: [x, y, yaw],
+    readouts: [
+      ['pose', 'Camera'],
+      ['vector', 'Forward vector'],
+      ['sector', 'Sector'],
+    ],
+    note: 'Drag inside the map or use the position sliders. The teal lines mark the camera’s field of view.',
+  },
+  2: {
+    views: [
+      ['map', 'Map from above'],
+      ['projection', 'Player’s screen'],
+    ],
+    controls: [
+      { id: 'distance', label: 'Wall X on the map', min: 1, max: 12, step: 0.1, value: 4 },
+      { id: 'height', label: 'Wall height', min: 0.5, max: 4, step: 0.1, value: 2 },
+      { ...x, min: -3, max: 3, value: 0 },
+      { ...y, min: -3, max: 3, value: 0 },
+      { ...yaw, label: 'Facing angle' },
+      { ...fov, label: 'Width of view', value: 90 },
+    ],
+    readouts: [
+      ['screen', 'A top (x, y)'],
+      ['screen-bottom', 'A bottom (x, y)'],
+      ['apparent-height', 'Projected A height'],
+      ['coords', 'A from the player'],
+      ['camera', 'Player’s view'],
+      ['focal', 'Projection scale'],
+    ],
+    note: 'C marks the player and F shows where they’re facing. Move Wall X from 4 to 8 and watch the red A edge shrink.',
+  },
+  3: {
+    views: [
+      ['map', 'Segment decisions'],
+      ['frame', 'Rendered view'],
+    ],
+    controls: [mode, { ...detail, value: 4 }, yaw],
+    readouts: [
+      ['tested', 'Tested'],
+      ['rejected', 'Rejected'],
+      ['projected', 'Projected'],
+      ['visibility', 'Visibility time'],
+      ['frameMs', 'Frame time'],
+    ],
+    note: 'Teal marks segments with a piece that reaches projection. Red marks rejection. Muted lines show segments the pass skips.',
+  },
+  4: {
+    views: [
+      ['map', 'Partition and camera'],
+      ['tree', 'BSP tree'],
+    ],
+    controls: [x, y, yaw],
+    readouts: [
+      ['step', 'Traversal step'],
+      ['partition', 'Current partition'],
+      ['order', 'Visible order so far'],
+    ],
+    actions: traversalActions,
+    note: 'Teal marks the front pieces, amber the back pieces. Move the camera to change which side the renderer visits first.',
+  },
+  5: {
+    views: [
+      ['map', 'World-space segment'],
+      ['projection', 'Transform and projection'],
+    ],
+    controls: [{ id: 'wall', label: 'Selected wall', options: [['0', 'Wall 0']] }, yaw, fov],
+    readouts: [
+      ['stage', 'Stage'],
+      ['world', 'World endpoints'],
+      ['camera', 'Camera endpoints'],
+      ['screen', 'Projected endpoints'],
+    ],
+    actions: traversalActions,
+    note: 'Select a wall from the menu or click a segment on the map. Step through its transformation into screen columns.',
+  },
+  6: {
+    views: [['frame', 'Texture laboratory']],
+    controls: [
+      {
+        id: 'style',
+        label: 'Render mode',
+        options: [
+          ['textured', 'Textured'],
+          ['flat', 'Flat shaded'],
+          ['wireframe', 'Wireframe'],
+        ],
+      },
+      { id: 'shade', label: 'Distance shading', checked: true },
+      { id: 'sprites', label: 'Sprites', checked: true },
+      { id: 'planes', label: 'Floors and ceilings', checked: true },
+      yaw,
+    ],
+    readouts: [
+      ['columns', 'Wall columns drawn'],
+      ['projected', 'Segments projected'],
+    ],
+  },
+  7: {
+    views: [
+      ['frame', 'Live framebuffer'],
+      ['chart', 'Recent frame times'],
+    ],
+    controls: [resolution, fov, { ...detail, max: 8 }, mode],
+    readouts: [
+      ['frameMs', 'Frame time'],
+      ['fps', 'FPS'],
+      ['visible', 'Visible segments'],
+      ['columns', 'Wall columns drawn'],
+      ['visibility', 'Visibility time'],
+      ['tested', 'Segments tested'],
+    ],
+    actions: [
+      ['pause', 'Pause'],
+      ['play', 'Resume'],
+    ],
+    note: 'Frame time measures renderer work. FPS includes the browser’s display cadence. Sampling pauses when the lab leaves the viewport.',
+  },
+};
+const lab = labs[chapter];
+---
+
+<figure
+  class="doom-lab"
+  data-doom-lab={chapter}
+  aria-label={`Interactive laboratory for chapter ${chapter}`}
+>
+  <div class="lab-views">
+    {lab.views.map(([id, title]) => (
+      <div class:list={['lab-view', id === 'frame' && 'lab-frame']}>
+        <p class="lab-label">{title}</p>
+        <div class="lab-screen">
+          <canvas
+            data-lab-view={id}
+            width={id === 'frame' ? 320 : 640}
+            height={id === 'frame' ? 200 : 400}
+            role="img"
+            aria-label={title}
+          >
+            {title}. The measured values are listed below.
+          </canvas>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <div class="lab-controls">
+    {lab.controls.map((control) => (
+      <label class:list={['lab-control', 'checked' in control && 'lab-toggle']}>
+        <span>{control.label}</span>
+        {'value' in control ? (
+          <>
+            <input
+              type="range"
+              data-lab-control={control.id}
+              min={control.min}
+              max={control.max}
+              step={control.step}
+              value={control.value}
+              aria-valuetext={control.unit && `${control.value}${control.unit}`}
+            />
+            <span aria-hidden="true" data-lab-slider={control.id} data-unit={control.unit}>
+              {control.value}
+              {control.unit}
+            </span>
+          </>
+        ) : 'options' in control ? (
+          <select data-lab-control={control.id}>
+            {control.options.map(([value, label]) => (
+              <option value={value}>{label}</option>
+            ))}
+          </select>
+        ) : (
+          <input type="checkbox" data-lab-control={control.id} checked={control.checked} />
+        )}
+      </label>
+    ))}
+  </div>
+
+  {lab.actions && (
+    <div class="lab-actions">
+      {lab.actions.map(([action, label]) => (
+        <button type="button" data-lab-action={action}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )}
+
+  <dl class="lab-readouts">
+    {lab.readouts.map(([id, label]) => (
+      <div>
+        <dt>{label}</dt>
+        <dd data-lab-value={id}>—</dd>
+      </div>
+    ))}
+  </dl>
+  <noscript>
+    <p>Enable JavaScript to manipulate this diagram.</p>
+  </noscript>
+  {lab.note && <figcaption>{lab.note}</figcaption>}
+</figure>
+
+<script>
+  import { mountDoomLabs } from '@/doom/labs';
+
+  mountDoomLabs();
+</script>
+
+<style>
+  .doom-lab {
+    --lab-line: var(--doom-rule, #524340);
+    --lab-ink: var(--doom-ink, #f4e9d7);
+    --lab-muted: var(--doom-muted, #bdaba3);
+    --lab-signal: var(--doom-blue, #83c8b8);
+    --lab-amber: var(--doom-amber, #f4ba70);
+    --lab-steel: #282021;
+    --lab-screen: #171416;
+    color-scheme: dark;
+    margin: 0;
+    padding: clamp(0.5rem, 1.2vw, 0.85rem);
+    color: var(--lab-ink);
+    border: 1px solid var(--lab-line);
+    border-top-color: #75605a;
+    background: var(--lab-steel);
+    box-shadow: 0 0.7rem 1.75rem #08060866;
+    min-width: 0;
+  }
+
+  .lab-views {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    border: 1px solid #0b0809;
+    background: var(--lab-line);
+  }
+
+  .lab-view:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .lab-view {
+    background: var(--lab-screen);
+  }
+
+  .lab-label,
+  .lab-readouts dt,
+  .lab-controls label,
+  .lab-actions button,
+  .lab-control select {
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 0.75rem;
+  }
+
+  .lab-label {
+    background: #382b2b;
+    border-block: 1px solid #574442;
+    color: var(--lab-ink);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin: 0;
+    padding: 0.45rem 0.7rem;
+  }
+
+  .lab-screen {
+    position: relative;
+  }
+
+  .lab-screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(transparent 0 3px, #0c070929 3px 4px);
+    box-shadow: inset 0 0.18rem 0.6rem #08060866;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 8 / 5;
+    background: var(--lab-screen);
+  }
+
+  .lab-frame canvas {
+    background: #111318;
+    image-rendering: pixelated;
+  }
+
+  [data-doom-lab='1'] [data-lab-view='map'],
+  [data-doom-lab='4'] [data-lab-view='map'] {
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  [data-doom-lab='5'] [data-lab-view='map'] {
+    cursor: crosshair;
+  }
+
+  .lab-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+    gap: 0.6rem 1rem;
+    padding: 0.7rem 0 0.65rem;
+    border-bottom: 1px solid var(--lab-line);
+  }
+
+  .lab-control {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    column-gap: 0.5rem;
+    font-weight: 600;
+  }
+
+  .lab-control span:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .lab-control input {
+    accent-color: var(--lab-signal);
+    margin: 0;
+    min-height: 2rem;
+    cursor: pointer;
+  }
+
+  .lab-control select {
+    appearance: auto;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 2rem;
+    padding: 0.25rem 0.45rem;
+    background: var(--lab-screen);
+    border: 1px solid #806a60;
+    border-radius: 0;
+    color: inherit;
+  }
+
+  .lab-toggle span:first-child {
+    grid-column: 1;
+  }
+
+  .lab-toggle input {
+    min-width: 1.15rem;
+  }
+
+  .lab-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-block-start: 0.75rem;
+  }
+
+  .lab-actions button {
+    color: var(--lab-ink);
+    background: #382b2b;
+    border: 1px solid #806a60;
+    padding: 0.45rem 0.6rem;
+    min-height: 2rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .lab-actions button:hover:not(:disabled) {
+    color: var(--lab-amber);
+    background: #473436;
+  }
+
+  .lab-actions button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .lab-readouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+    gap: 1px;
+    margin: 0.7rem 0 0;
+    border: 1px solid var(--lab-line);
+    background: var(--lab-line);
+  }
+
+  .lab-readouts div {
+    min-width: 0;
+    padding: 0.36rem 0.5rem;
+    background: var(--lab-screen);
+  }
+
+  .lab-readouts dt,
+  .lab-readouts dd {
+    margin: 0;
+  }
+
+  .lab-readouts dd {
+    font:
+      600 0.85rem / 1.35 ui-monospace,
+      'SFMono-Regular',
+      Consolas,
+      monospace;
+    overflow-wrap: anywhere;
+    color: var(--lab-amber);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lab-readouts dt {
+    color: var(--lab-muted);
+  }
+
+  [data-doom-lab='2'] :is(.lab-controls, .lab-readouts) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [data-lab-slider] {
+    color: var(--lab-amber);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .doom-lab figcaption,
+  .doom-lab noscript {
+    margin-top: 0.7rem;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--lab-muted);
+  }
+
+  @media (pointer: coarse) {
+    .lab-control input,
+    .lab-control select,
+    .lab-actions button {
+      min-height: 2.75rem;
+    }
+  }
+
+  @media (max-width: 34rem) {
+    .lab-views {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lab-readouts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    [data-doom-lab='2'] :is(.lab-controls, .lab-readouts) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .lab-readouts div:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

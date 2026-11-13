@@ -16,6 +16,11 @@ contributed MDX before building because it can execute code.
 The `site` setting in `astro.config.mjs` supplies the public origin for metadata,
 RSS, and the sitemap. The build generates `robots.txt` with the sitemap URL.
 
+The DOOM feature is an MDX post with a dedicated editorial layout. Its labs and
+game share the native TypeScript geometry and Canvas renderer in `src/doom/`.
+The grid raycasting lab uses a separate renderer so readers can compare it with BSP.
+The article and its source links render as static HTML.
+
 ## Assets
 
 `src/styles/global.css` defines the theme. Astro processes images in

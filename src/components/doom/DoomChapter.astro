@@ -1,0 +1,223 @@
+---
+interface Props {
+  id: string;
+  number?: string;
+  title: string;
+}
+const { id, number, title } = Astro.props;
+const hasDemo = Astro.slots.has('demo');
+const hasWide = Astro.slots.has('wide');
+---
+
+<section
+  class:list={['chapter', { 'chapter-wide': !hasDemo }]}
+  id={id}
+  aria-labelledby={`${id}-title`}
+>
+  <div class="chapter-inner">
+    <div class="chapter-copy">
+      {number && (
+        <span class="chapter-number" aria-hidden="true">
+          {number}
+        </span>
+      )}
+      <h2 id={`${id}-title`}>{title}</h2>
+      {hasDemo && (
+        <a class="chapter-jump" href={`#${id}-diagram`} aria-label={`Jump to diagram for ${title}`}>
+          Jump to diagram
+        </a>
+      )}
+      {!hasWide && <slot />}
+    </div>
+    {hasDemo && (
+      <div class="chapter-demo" id={`${id}-diagram`} tabindex="-1">
+        <slot name="demo" />
+      </div>
+    )}
+    {hasWide && (
+      <>
+        <div class="chapter-full">
+          <slot name="wide" />
+        </div>
+        <div class="chapter-copy chapter-notes">
+          <slot />
+        </div>
+      </>
+    )}
+  </div>
+</section>
+
+<style>
+  .chapter {
+    scroll-margin-top: 3.6rem;
+    border-bottom: 1px solid var(--doom-rule);
+    background: var(--doom-paper);
+  }
+
+  .chapter:nth-of-type(even) {
+    background: #20191a;
+  }
+
+  .chapter-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 0.77fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(1.5rem, 4.5vw, 4.8rem);
+    width: min(100%, 100rem);
+    padding: clamp(3rem, 6vw, 6.25rem) var(--doom-gutter);
+    margin-inline: auto;
+  }
+
+  .chapter-number {
+    display: inline-block;
+    min-width: 3.75em;
+    margin-bottom: 0.75rem;
+    padding: 0.32rem 0.58rem;
+    color: var(--doom-hot);
+    background: #351c1e;
+    border: 1px solid #79514b;
+    font: 700 0.76rem/1.3 var(--doom-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.1em;
+  }
+
+  .chapter-copy h2 {
+    margin: 0 0 1.2rem;
+    font-size: clamp(2.55rem, 4.65vw, 4.65rem);
+    line-height: 0.94;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+
+  .chapter-copy {
+    color: var(--doom-ink);
+    font-size: clamp(1.025rem, 1.25vw, 1.15rem);
+    line-height: 1.72;
+  }
+
+  .chapter-copy :global(p),
+  .chapter-copy :global(ul) {
+    margin: 0 0 1rem;
+  }
+
+  .chapter-copy :global(p:last-child),
+  .chapter-copy :global(ul:last-child) {
+    margin-bottom: 0;
+  }
+
+  .chapter-copy :global(ul) {
+    list-style: square;
+    padding-left: 1.35rem;
+  }
+
+  .chapter-copy :global(li::marker) {
+    color: var(--doom-hot);
+  }
+
+  .chapter-copy :global(a) {
+    color: var(--doom-blue);
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+  }
+
+  .chapter-jump {
+    display: none;
+  }
+
+  .chapter-copy :global(.equation) {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 1.35rem 0;
+    padding: 0.72rem 0.9rem;
+    color: var(--doom-amber);
+    background: #100d0e;
+    border: 1px solid #695047;
+    font: 500 0.91rem/1.7 var(--doom-mono);
+    overflow-wrap: anywhere;
+  }
+
+  .chapter-demo {
+    position: sticky;
+    top: 4.6rem;
+    min-width: 0;
+    scroll-margin-top: 4.6rem;
+  }
+
+  .chapter-wide .chapter-inner {
+    display: block;
+  }
+
+  .chapter-wide .chapter-copy {
+    max-width: 69ch;
+  }
+
+  .chapter-full {
+    margin-top: 2rem;
+    min-width: 0;
+  }
+
+  .chapter-notes {
+    margin-top: 2rem;
+  }
+
+  #play {
+    color: var(--doom-ink);
+    background: var(--doom-dark);
+    border-top: 1px solid #8b3e3e;
+  }
+
+  #play .chapter-inner {
+    padding-top: clamp(2rem, 4vw, 4rem);
+  }
+
+  #references .chapter-inner {
+    padding-block: clamp(3rem, 5vw, 5rem);
+  }
+
+  @media (max-width: 880px) {
+    .chapter-inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .chapter-demo {
+      position: static;
+    }
+
+    .chapter-copy {
+      max-width: 68ch;
+    }
+
+    .chapter-jump {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      margin: -0.4rem 0 0.8rem;
+      font-weight: 650;
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 32rem) and (pointer: coarse) {
+    #play .chapter-inner {
+      padding-top: 1rem;
+    }
+
+    #play .chapter-copy:first-child {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    #play :is(.chapter-number, h2) {
+      margin-bottom: 0;
+    }
+
+    #play h2 {
+      font-size: clamp(1.75rem, 4.5vw, 3rem);
+    }
+
+    #play .chapter-full {
+      margin-top: 1rem;
+    }
+  }
+</style>

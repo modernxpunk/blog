@@ -92,7 +92,7 @@ test('read an article and return home with valid metadata and assets', async ({
     true,
   );
 
-  await page.getByRole('navigation').getByRole('link').click();
+  await page.getByRole('banner').getByRole('link').click();
   await expect(page).toHaveURL('/');
   await expect(
     page.getByRole('main').getByRole('link', { name: title, exact: true }),

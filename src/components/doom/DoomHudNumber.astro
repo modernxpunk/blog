@@ -1,0 +1,40 @@
+---
+import { hudDigits } from '@/doom/remaster-hud';
+
+interface Props {
+  label: string;
+  name: 'ammo' | 'shots' | 'health' | 'armor' | 'drones';
+  value: number;
+}
+
+const { label, name, value } = Astro.props;
+const { path, viewBox } = hudDigits(value, name === 'health' || name === 'armor');
+---
+
+<span class="hud-meter">
+  <svg
+    class="hud-digits"
+    data-hud-digits={name}
+    viewBox={viewBox}
+    aria-hidden="true"
+    shape-rendering="crispEdges"
+  >
+    <path d={path} />
+  </svg>
+  <span>{label}</span>
+  <strong class="hud-value" {...{ [`data-game-${name}`]: '' }}>
+    {value}
+  </strong>
+</span>
+
+<style>
+  .hud-value {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

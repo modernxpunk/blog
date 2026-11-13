@@ -1,0 +1,1053 @@
+---
+import { world } from '@/doom/engine';
+import { baseAmmoLimits, episodes, initialAmmo, type Ammo } from '@/doom/classic-rules';
+import DoomHudNumber from './DoomHudNumber.astro';
+import DoomWeapon from './DoomWeapon.astro';
+
+const ammoLabels: [Ammo, string][] = [
+  ['bullets', 'BULL'],
+  ['shells', 'SHEL'],
+  ['rockets', 'RCKT'],
+  ['cells', 'CELL'],
+];
+const weaponSlots = [
+  ['pistol', 'Pistol'],
+  ['shotgun', 'Shotgun'],
+  ['chaingun', 'Chaingun'],
+  ['rocket', 'Rocket launcher'],
+  ['plasma', 'Plasma gun'],
+  ['bfg', 'BFG 9000'],
+];
+---
+
+<div class="doom-game" data-doom-game data-game-state="ready">
+  <div class="viewport" data-game-viewport>
+    <canvas
+      data-game-view
+      width="426"
+      height="200"
+      tabindex="0"
+      aria-label="First-person view of the relay station"
+      aria-describedby="doom-controls"
+    ></canvas>
+    <div class="reticle" aria-hidden="true"></div>
+    <DoomWeapon />
+    <span class="hud-status" data-game-status role="status">
+      Station offline
+    </span>
+    <div class="automap" data-game-automap hidden>
+      <canvas
+        data-game-automap-view
+        width="426"
+        height="200"
+        aria-label="Discovered walls and player direction"
+      ></canvas>
+      <div class="automap-controls" aria-label="Automap controls">
+        <button type="button" data-game-map-out aria-label="Zoom out">
+          −
+        </button>
+        <button type="button" data-game-map-in aria-label="Zoom in">
+          +
+        </button>
+        <button type="button" data-game-map-center>
+          Center
+        </button>
+        <button type="button" data-game-map-close>
+          Close map
+        </button>
+      </div>
+    </div>
+    <div class="game-overlay" data-game-overlay>
+      <div class="game-prompt">
+        <p class="mission-name" data-game-menu-title>
+          Relay Station 04
+        </p>
+        <p data-game-message role="status">
+          Clear the station, then find the exit.
+        </p>
+        <ul class="menu-actions" data-game-main-menu>
+          <li>
+            <button type="button" data-game-start>
+              Start mission
+            </button>
+          </li>
+          <li hidden data-game-menu-extra>
+            <button type="button" data-game-menu-restart>
+              Restart mission
+            </button>
+          </li>
+          <li>
+            <button type="button" data-game-new-game>
+              New game
+            </button>
+          </li>
+          <li hidden data-game-menu-save>
+            <button type="button" data-game-save>
+              Save game
+            </button>
+          </li>
+          <li>
+            <button type="button" data-game-load>
+              Load game
+            </button>
+          </li>
+          <li>
+            <button type="button" data-game-options>
+              Options
+            </button>
+          </li>
+          <li hidden data-game-menu-end>
+            <button type="button" data-game-end>
+              End game
+            </button>
+          </li>
+        </ul>
+        <form class="menu-panel" data-game-setup hidden>
+          <label>
+            Episode
+            <select data-game-episode>
+              {episodes.map((name, index) => (
+                <option value={index + 1}>
+                  {index + 1} · {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Difficulty
+            <select data-game-difficulty>
+              <option value="1">I'm too young to die</option>
+              <option value="2">Hey, not too rough</option>
+              <option value="3" selected>
+                Hurt me plenty
+              </option>
+              <option value="4">Ultra-Violence</option>
+              <option value="5">Nightmare!</option>
+            </select>
+          </label>
+          <button type="submit" data-game-launch>
+            Begin episode
+          </button>
+          <button type="button" data-game-menu-back>
+            Back
+          </button>
+        </form>
+        <div class="menu-panel" data-game-settings hidden>
+          <label>
+            <input type="checkbox" data-game-sound checked /> Sound and music
+          </label>
+          <label>
+            <input type="checkbox" data-game-crosshair /> Crosshair
+          </label>
+          <a href="#doom-controls">Controls</a>
+          <button type="button" data-game-menu-back>
+            Back
+          </button>
+        </div>
+        <dl class="intermission" data-game-intermission hidden>
+          <div>
+            <dt>Kills</dt>
+            <dd data-game-kills></dd>
+          </div>
+          <div>
+            <dt>Items</dt>
+            <dd data-game-items></dd>
+          </div>
+          <div>
+            <dt>Secrets</dt>
+            <dd data-game-secrets></dd>
+          </div>
+          <div>
+            <dt>Time</dt>
+            <dd data-game-time></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="hud" role="group" aria-label="Mission HUD">
+    <DoomHudNumber label="Ammo" name="ammo" value={initialAmmo.bullets} />
+    <DoomHudNumber label="Health" name="health" value={100} />
+    <div class="hud-arms" role="group" aria-label="Owned weapons">
+      <div class="arms-slots">
+        {weaponSlots.map(([id, name], index) => (
+          <span
+            data-game-arm={id}
+            data-owned={id === 'pistol' ? '' : undefined}
+            aria-label={name}
+            title={name}
+          >
+            {index + 2}
+          </span>
+        ))}
+      </div>
+      <span>Arms</span>
+    </div>
+    <div class="hud-portrait" aria-hidden="true">
+      <svg viewBox="0 0 30 32" shape-rendering="crispEdges" focusable="false">
+        <path fill="#1f2522" d="M0 32v-3h4v-2h4v-3h14v3h4v2h4v3Z" />
+        <path fill="#4d5a4b" d="M2 32v-3h6v-2h4v3h6v-3h4v2h6v3Z" />
+        <path fill="#3a2016" d="M7 3h3V1h10v2h4v4h2v12h-3v6h-3v3H10v-3H7v-6H4V9h2Z" />
+        <path fill="#98603d" d="M8 7h14v3h2v6h2v5h-3v4h-3v3H10v-3H7v-4H4v-5h2v-6h2Z" />
+        <path fill="#bf885a" d="M9 8h12v3h2v8h-2v5h-3v3h-6v-2H9v-4H7V12h2Z" />
+        <path fill="#e4b77e" d="M11 9h8v2h2v3h-6v2h2v4h-2v3h3v2h-6v-2h-2v-3H8v-3h3v-3H9v-2h2Z" />
+        <path fill="#602d23" d="M8 12h5v1H8zm9 0h5v1h-5zM13 19h1v2h4v-1h-2v-1Zm-3 4h10v1H10z" />
+        <path fill="#eee1c1" d="M9 14h4v2H9zm8 0h4v2h-4z" />
+        <path class="portrait-eyes" fill="#282924" d="M11 14h2v2h-2zm6 0h2v2h-2z" />
+        <path fill="#714424" d="M8 4h3V2h7v2h5v3h-4V6h-5v2h-4v3H7V7h1Z" />
+        <path fill="#a07143" d="M10 4h5V3h4v1h2v1h-7v1h-4Z" />
+        <path class="portrait-grimace" fill="#482417" d="M9 12h5v2h-5Zm7 0h5v2h-5Zm-5 10h8v3h-8Z" />
+        <path class="portrait-grimace" fill="#eee1c1" d="M12 22h6v1h-6Z" />
+        <path class="portrait-wound" fill="#a6231f" d="M20 9h2v3h1v3h-2v-2h-1ZM8 19h2v4H8Z" />
+        <path class="portrait-smile" fill="#f4dbb4" d="M10 22h10v1h-1v1h-8v-1h-1Z" />
+      </svg>
+    </div>
+    <DoomHudNumber label="Armor" name="armor" value={0} />
+    <div class="hud-keys" role="group" aria-label="Keys">
+      {['blue', 'yellow', 'red'].map((color) => (
+        <span data-game-key={color} aria-label={`${color} key missing`}>
+          <svg aria-hidden="true" viewBox="0 0 12 8" shape-rendering="crispEdges">
+            <path fill="currentColor" d="M1 0h9v1h2v6h-2v1H1V7H0V1h1z" />
+            <path fill="#fff9" d="M1 1h9v1H2v4H1z" />
+            <path fill="#161314" d="M4 3h5v1H4zM3 5h4v1H3z" />
+          </svg>
+        </span>
+      ))}
+    </div>
+    <dl class="hud-ammo" aria-label="Ammunition reserves">
+      {ammoLabels.map(([name, label]) => (
+        <div data-game-reserve={name}>
+          <dt>{label}</dt>
+          <dd>
+            <span data-current>{initialAmmo[name]}</span> <span aria-hidden="true">/</span>{' '}
+            <span data-limit>{baseAmmoLimits[name]}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+    <div hidden>
+      <DoomHudNumber label="Shots fired" name="shots" value={0} />
+      <DoomHudNumber label="Enemies remaining" name="drones" value={world.enemies.length} />
+    </div>
+  </div>
+  <p class="instructions" id="doom-controls" tabindex="-1">
+    <span class="keyboard-instructions">
+      WASD moves, Shift runs, and arrow keys turn. Click the view to aim with the mouse. Space
+      fires, E uses doors and switches, 1–7 select weapons, Tab opens the automap, and Esc pauses.
+    </span>
+    <span class="touch-instructions">
+      Drag the view to aim. Hold the arrows to move or turn. Tap Fire to shoot and Use near a door
+      or switch.
+    </span>
+  </p>
+  <fieldset
+    class="touch-controls"
+    data-game-touch-controls
+    aria-label="On-screen controls"
+    disabled
+  >
+    <button type="button" data-game-action="forward" aria-label="Move forward">
+      ↑
+    </button>
+    <button type="button" data-game-action="left" aria-label="Strafe left">
+      ←
+    </button>
+    <button type="button" data-game-action="back" aria-label="Move backward">
+      ↓
+    </button>
+    <button type="button" data-game-action="right" aria-label="Strafe right">
+      →
+    </button>
+    <button type="button" data-game-action="turnLeft" aria-label="Turn left">
+      ↶
+    </button>
+    <button type="button" data-game-action="turnRight" aria-label="Turn right">
+      ↷
+    </button>
+    <button type="button" data-game-action="fire">
+      Fire
+    </button>
+    <button type="button" data-game-action="use">
+      Use
+    </button>
+    <button type="button" data-game-run-toggle aria-pressed="false">
+      Run
+    </button>
+    <label class="touch-weapon">
+      Weapon
+      <select data-game-weapon-select>
+        <option value="fist">Fist</option>
+        <option value="chainsaw">Chainsaw</option>
+        {weaponSlots.map(([id, name]) => (
+          <option value={id}>{name}</option>
+        ))}
+      </select>
+    </label>
+  </fieldset>
+  <div class="game-toolbar">
+    <button type="button" data-game-pause disabled>
+      Pause
+    </button>
+    <button type="button" data-game-restart>
+      Restart
+    </button>
+    <button type="button" data-game-fullscreen>
+      Fullscreen
+    </button>
+    <button type="button" data-game-map-toggle aria-pressed="false" disabled>
+      Automap
+    </button>
+    <label>
+      Resolution
+      <select data-game-resolution>
+        <option value="320">320 × 150</option>
+        <option value="426" selected>
+          426 × 200
+        </option>
+        <option value="640">640 × 300</option>
+      </select>
+    </label>
+    <label>
+      <input type="checkbox" data-game-minimap /> Minimap
+    </label>
+    <label>
+      <input type="checkbox" data-game-inspector /> Engine inspector
+    </label>
+  </div>
+  <div class="telemetry" data-game-telemetry hidden>
+    <figure>
+      <canvas data-game-map width="448" height="280" aria-label="Map of the relay station"></canvas>
+      <figcaption>Player, field of view, and wall segments</figcaption>
+    </figure>
+    <div class="inspector" data-game-readouts hidden>
+      <h3>Engine inspector</h3>
+      <dl>
+        <div>
+          <dt>Position</dt>
+          <dd data-game-position>—</dd>
+        </div>
+        <div>
+          <dt>Heading / FOV</dt>
+          <dd data-game-camera>—</dd>
+        </div>
+        <div>
+          <dt>Frame time</dt>
+          <dd data-game-timing>—</dd>
+        </div>
+        <div>
+          <dt>Visible segments</dt>
+          <dd data-game-visible>—</dd>
+        </div>
+        <div>
+          <dt>BSP traversal</dt>
+          <dd data-game-traversal>—</dd>
+        </div>
+        <div>
+          <dt>Selected projection</dt>
+          <dd data-game-projection>—</dd>
+        </div>
+      </dl>
+      <label>
+        Highlight wall{' '}
+        <select data-game-wall>
+          <option value="">None</option>
+        </select>
+      </label>
+      <p>Choose a wall here or select it on the map.</p>
+      <p class="gate-readout">
+        {world.doors.map(({ door }) => (
+          <span data-game-gate={door} aria-label={`Gate ${door} closed`}>
+            Gate {door}
+          </span>
+        ))}
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { mountGame } from '@/doom/game';
+
+  document.querySelectorAll<HTMLElement>('[data-doom-game]').forEach(mountGame);
+</script>
+
+<style>
+  .doom-game {
+    --console: #191716;
+    --console-edge: #55514d;
+    --hud-height: clamp(2.35rem, 9.8cqw, 6rem);
+    --console-text: var(--doom-ink, #f4e9d7);
+    --console-quiet: var(--doom-muted, #bdaba3);
+    --console-accent: var(--doom-hot, #ff7867);
+    --console-brass: var(--doom-amber, #f4ba70);
+    --console-signal: var(--doom-blue, #83c8b8);
+    color-scheme: dark;
+    container-type: inline-size;
+    background: var(--console);
+    color: var(--console-text);
+    border: 1px solid var(--console-edge);
+    font-family: ui-monospace, 'IBM Plex Mono', monospace;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .viewport {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: #100b0c;
+    scroll-margin-block-start: 3.5rem;
+  }
+
+  [data-game-view] {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    image-rendering: pixelated;
+  }
+
+  [data-game-state='playing'] [data-game-view] {
+    touch-action: none;
+  }
+
+  .reticle {
+    display: none;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    background:
+      linear-gradient(#f4e8c6, #f4e8c6) center / 2px 12px no-repeat,
+      linear-gradient(#f4e8c6, #f4e8c6) center / 12px 2px no-repeat;
+    mix-blend-mode: difference;
+  }
+
+  [data-game-state='playing'][data-crosshair] .reticle {
+    display: block;
+  }
+
+  .viewport::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+  }
+
+  [data-damage] .viewport::after {
+    background: #e316113b;
+  }
+
+  .game-overlay {
+    display: grid;
+    position: absolute;
+    inset: 0;
+    place-items: safe center center;
+    background: #080605ab;
+    padding: 0.55rem;
+    overflow-y: auto;
+  }
+
+  [data-game-state='ready'] .game-overlay {
+    background:
+      linear-gradient(#08060448, #080503c4),
+      url('../../assets/doom/relay-title.webp') center 56% / cover;
+    image-rendering: pixelated;
+  }
+
+  [data-game-state='won'] .game-overlay {
+    background: #171409cf;
+  }
+
+  [data-game-state='lost'] .game-overlay {
+    background: #240706ce;
+  }
+
+  .game-prompt {
+    max-width: min(100%, 44rem);
+    text-align: center;
+  }
+
+  .doom-game p,
+  .doom-game figure,
+  .doom-game dl,
+  .doom-game h3 {
+    margin: 0;
+  }
+
+  .game-prompt .mission-name {
+    color: #f14839;
+    font-family: var(--doom-display, inherit);
+    font-size: clamp(1.65rem, 8cqw, 5rem);
+    font-weight: 800;
+    letter-spacing: 0.012em;
+    line-height: 0.87;
+    text-transform: uppercase;
+    text-shadow:
+      0 0.06em #701812,
+      0.045em 0.105em #210908;
+  }
+
+  [data-game-state='won'] .mission-name {
+    color: #e9bb68;
+  }
+
+  [data-game-message] {
+    color: #eee0c5;
+    font-size: clamp(0.65rem, 1.5cqw, 0.94rem);
+    line-height: 1.4;
+    padding: 0.4rem 0 0.25rem;
+    text-shadow: 0 2px #110906;
+  }
+
+  .menu-actions {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+  }
+
+  .game-overlay .menu-actions button {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.4rem 0.25rem 1.6rem;
+    color: #ff6553;
+    background: transparent;
+    border: 0;
+    font: 800 clamp(0.95rem, 3.3cqw, 2rem) / 1 var(--doom-display, inherit);
+    letter-spacing: 0.03em;
+    text-align: left;
+    text-decoration: none;
+    text-transform: uppercase;
+    text-shadow: 1px 2px #190403;
+  }
+
+  .doom-game .menu-actions button:is(:hover, :focus-visible) {
+    color: #ffe6b4;
+    background: transparent;
+  }
+
+  .menu-actions:not(:focus-within):not(:has(:hover)) li:first-child button::before,
+  .menu-actions button:is(:hover, :focus-visible)::before {
+    position: absolute;
+    top: calc(50% - 0.46rem);
+    left: 0.25rem;
+    width: 1rem;
+    height: 0.9rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14' shape-rendering='crispEdges'%3E%3Cpath fill='%23220c08' d='M2 2h3V0h7v2h3v8h-3v4H5v-3H1V4h1Z'/%3E%3Cpath fill='%23d3ad75' d='M3 3h2V1h6v2h3v6h-3v4H6v-3H2V5h1Z'/%3E%3Cpath fill='%23522a1c' d='M4 6h3v3H4zm5 0h3v3H9zm-1 3h1v2H8zM6 11h1v2H6zm3 0h1v2H9z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    image-rendering: pixelated;
+    content: '';
+  }
+
+  .menu-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(28rem, calc(100cqw - 1.2rem));
+    gap: 0.3rem;
+    align-items: center;
+    font-size: clamp(0.68rem, 2cqw, 0.9rem);
+    color: #fff0d8;
+  }
+
+  .menu-panel label {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: 5.5em minmax(0, 1fr);
+    align-items: center;
+    gap: 0.35rem;
+    text-align: left;
+  }
+
+  [data-game-settings] label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .menu-panel select {
+    min-width: 0;
+    width: 100%;
+    padding-inline: 0.35rem;
+  }
+
+  .intermission {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.15rem 0.7rem;
+    color: #fce8c9;
+    font-size: clamp(0.66rem, 1.8cqw, 0.98rem);
+  }
+
+  .intermission div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.35rem;
+  }
+
+  .intermission dd {
+    margin: 0;
+    color: #ffd773;
+  }
+
+  .doom-game button,
+  .doom-game select {
+    color: var(--console-text);
+    background: linear-gradient(#3f3333, #30272a);
+    border: 1px solid #8e7771;
+    border-right-color: #62504e;
+    border-bottom-color: #62504e;
+    border-radius: 0;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.7rem;
+    font: inherit;
+    font-size: 0.76rem;
+  }
+
+  .doom-game button {
+    cursor: pointer;
+  }
+
+  .doom-game button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .doom-game button:not(:disabled):hover,
+  .doom-game button:active {
+    background: #51403f;
+  }
+
+  .doom-game :is(button, a, select, input, canvas):focus-visible {
+    outline: 2px solid var(--console-brass);
+    outline-offset: -2px;
+  }
+
+  .hud {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 15fr) minmax(0, 18fr) minmax(0, 11fr) minmax(0, 11fr)
+      minmax(0, 18fr) minmax(0, 4fr) minmax(0, 23fr);
+    min-height: var(--hud-height);
+    border-block: 1px solid #353232;
+    background: #66625e url('../../assets/doom/relay-stone.png') repeat;
+    background-size: auto var(--hud-height);
+    color: #fff0d8;
+    image-rendering: pixelated;
+  }
+
+  .hud > * {
+    min-width: 0;
+    border-inline-start: 1px solid #aaa4a0;
+    border-inline-end: 1px solid #292625;
+    box-shadow:
+      inset 0 1px #c4beb4,
+      inset 0 -2px #3e3938;
+  }
+
+  .hud :global(.hud-meter),
+  .hud-arms {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: center;
+    gap: 0.05rem;
+    padding: 0.15rem 0.1rem 0.18rem;
+    font: 800 clamp(0.46rem, 2cqw, 1.12rem) / 1 var(--doom-display, inherit);
+    font-weight: 800;
+    line-height: 1;
+    text-transform: uppercase;
+    text-shadow: 1px 2px #211c19;
+  }
+
+  .hud :global(.hud-digits) {
+    display: block;
+    width: 100%;
+    height: clamp(1.1rem, 4.2cqw, 2.75rem);
+    padding: 0 0.12rem;
+    fill: #ed3628;
+    filter: drop-shadow(1px 0 #2c0302) drop-shadow(-1px 0 #2c0302) drop-shadow(0 1px #4c0907);
+  }
+
+  .arms-slots {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .arms-slots span,
+  .hud-keys span {
+    display: grid;
+    place-items: center;
+    color: #351211;
+    border: 1px solid #3c3532;
+    box-shadow: inset 1px 1px #c6bfb59c;
+  }
+
+  .arms-slots [data-owned] {
+    color: #ffef8b;
+  }
+
+  .hud-keys,
+  .hud-ammo {
+    display: grid;
+    align-content: stretch;
+  }
+
+  .hud-keys span {
+    min-height: 0;
+  }
+
+  .hud-keys svg {
+    display: none;
+    width: 90%;
+  }
+
+  .hud-keys [data-owned] svg {
+    display: block;
+  }
+
+  .hud-keys [data-game-key='blue'] {
+    color: #5580ff;
+  }
+
+  .hud-keys [data-game-key='yellow'] {
+    color: #f0cb49;
+  }
+
+  .hud-keys [data-game-key='red'] {
+    color: #f34d34;
+  }
+
+  .hud-ammo {
+    padding: 0.1rem 0.25rem;
+    font: 800 clamp(0.42rem, 1.72cqw, 1.02rem) / 1 var(--doom-display, inherit);
+    text-shadow: 1px 1px #241a15;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hud-ammo div,
+  .hud-ammo dd {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.1rem;
+  }
+
+  .hud-ammo dd {
+    margin: 0;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    color: #fff090;
+    text-align: right;
+  }
+
+  .hud-ammo dd [aria-hidden] {
+    color: #e5ded1;
+  }
+
+  .hud-portrait {
+    display: grid;
+    place-items: center;
+    background: #241b17;
+    box-shadow:
+      inset 0 0 0 2px #0c0908,
+      inset 0 0 0 4px #4d4946;
+  }
+
+  .hud-portrait svg {
+    width: 96%;
+    height: calc(var(--hud-height) - 0.15rem);
+  }
+
+  .portrait-grimace,
+  .portrait-wound,
+  .portrait-smile {
+    display: none;
+  }
+
+  [data-damage] .portrait-wound,
+  [data-low-health] .portrait-wound,
+  [data-recoiling] .portrait-grimace,
+  [data-damage] .portrait-grimace,
+  [data-game-state='won'] .portrait-smile {
+    display: inline;
+  }
+
+  [data-game-state='lost'] .hud-portrait svg {
+    filter: grayscale(0.72) brightness(0.66);
+  }
+
+  .hud-status {
+    position: absolute;
+    inset: 0.4rem auto auto 0.5rem;
+    max-width: calc(100% - 1rem);
+    color: #ffd37c;
+    font: 800 clamp(0.67rem, 1.9cqw, 1.05rem) / 1.15 var(--doom-display, inherit);
+    font-variant-caps: all-small-caps;
+    text-shadow:
+      1px 1px #190704,
+      -1px 0 #190704;
+    pointer-events: none;
+  }
+
+  :global([data-face-look='left']) .portrait-eyes {
+    transform: translateX(-1px);
+  }
+
+  :global([data-face-look='right']) .portrait-eyes {
+    transform: translateX(1px);
+  }
+
+  .automap {
+    position: absolute;
+    inset: 0;
+    background: #100b0a;
+    color: #e7c281;
+    touch-action: none;
+  }
+
+  .automap canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  .automap-controls {
+    position: absolute;
+    inset: auto 0.4rem 0.4rem;
+    display: flex;
+    justify-content: end;
+    gap: 0.22rem;
+  }
+
+  .automap-controls button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .gate-readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .gate-readout span {
+    padding: 0.2rem 0.35rem;
+    border: 1px solid var(--console-edge);
+  }
+
+  .gate-readout [data-open] {
+    color: #a6ba58;
+  }
+
+  .doom-game .instructions {
+    color: var(--console-quiet);
+    padding: 0.75rem 0.85rem 0.2rem;
+    font-size: 0.72rem;
+  }
+
+  .game-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.7rem;
+    align-items: center;
+    padding: 0.7rem 0.85rem;
+    font-size: 0.75rem;
+  }
+
+  .game-toolbar label,
+  .inspector label {
+    display: inline-flex;
+    gap: 0.45rem;
+    align-items: center;
+    min-height: 2.5rem;
+  }
+
+  .doom-game input {
+    accent-color: var(--console-accent);
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .touch-controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+    min-inline-size: 0;
+    margin: 0;
+    border: 0;
+    padding: 0.45rem 0.85rem 0;
+  }
+
+  .touch-controls button {
+    touch-action: none;
+    min-height: 2.75rem;
+  }
+
+  .touch-weapon {
+    grid-column: span 3;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.55rem;
+    align-items: center;
+    font-size: 0.72rem;
+  }
+
+  [data-game-run-toggle][aria-pressed='true'] {
+    background: #6d372d;
+    color: #fff0bd;
+  }
+
+  .keyboard-instructions {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .doom-game {
+      max-width: max(27rem, calc((100svh - 10.5rem) * 1.52));
+      margin-inline: auto;
+    }
+
+    .touch-controls,
+    .touch-instructions {
+      display: none;
+    }
+
+    .keyboard-instructions {
+      display: inline;
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 32rem) and (pointer: coarse) {
+    .doom-game {
+      --hud-height: 2.75rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(9rem, 1fr);
+      align-content: start;
+    }
+
+    .viewport {
+      grid-area: 1 / 1;
+      align-self: center;
+      justify-self: center;
+      width: min(100%, calc((100svh - 7rem) * 16 / 9));
+    }
+
+    .touch-controls {
+      grid-area: 1 / 2;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-self: center;
+      padding: 0.35rem;
+    }
+
+    .touch-weapon {
+      grid-column: 1 / -1;
+    }
+
+    .doom-game > :not(.viewport, .touch-controls) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .telemetry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.8rem;
+    padding: 0.85rem;
+    border-top: 1px solid var(--console-edge);
+    font-size: 0.73rem;
+  }
+
+  .doom-game [hidden] {
+    display: none !important;
+  }
+
+  .telemetry canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #101918;
+    border: 1px solid var(--console-edge);
+  }
+
+  .telemetry figcaption,
+  .inspector p {
+    margin-top: 0.45rem;
+    color: var(--console-quiet);
+  }
+
+  .inspector h3 {
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 750;
+  }
+
+  .inspector dl {
+    margin: 0.5rem 0;
+  }
+
+  .inspector dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--console-edge);
+  }
+
+  .inspector dt {
+    color: var(--console-quiet);
+  }
+
+  .inspector dd {
+    margin: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .doom-game:fullscreen {
+    max-width: none;
+    overflow-y: auto;
+  }
+
+  .doom-game:fullscreen .viewport {
+    scroll-margin-block-start: 0;
+  }
+
+  .doom-game:fullscreen :is(.viewport, .hud) {
+    width: min(100%, calc(78dvh * 16 / 9));
+    margin-inline: auto;
+  }
+
+  @media (max-width: 660px) {
+    .telemetry {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 530px) {
+    .game-overlay {
+      padding: 0.3rem;
+    }
+
+    .game-prompt {
+      max-width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-damage] .viewport::after {
+      background: transparent;
+      box-shadow: inset 0 0 0 3px #ce392d;
+    }
+  }
+</style>

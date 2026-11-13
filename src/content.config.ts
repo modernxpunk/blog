@@ -11,6 +11,7 @@ const blog = defineCollection({
       pubDate: z.coerce.date(),
       updatedDate: z.coerce.date().optional(),
       heroImage: z.optional(image()),
+      presentation: z.literal('doom').optional(),
     }),
 });
 

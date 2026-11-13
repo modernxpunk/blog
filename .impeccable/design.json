@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-11T18:06:42.283Z",
+  "title": "Design System: The Math Behind DOOM",
+  "extensions": {
+    "shadows": [
+      {
+        "name": "diagram-housing",
+        "value": "0 0.7rem 1.75rem #08060866",
+        "purpose": "Separates the instrument housing from the chapter."
+      },
+      {
+        "name": "diagram-screen",
+        "value": "inset 0 0.18rem 0.6rem #08060866",
+        "purpose": "Recesses the screen under its caption strip."
+      }
+    ],
+    "motion": [
+      {
+        "name": "hero-reveal",
+        "value": "480ms ease-out",
+        "purpose": "Brightens the environment plate only when reduced motion is off."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack-chapter",
+        "value": "880px"
+      },
+      {
+        "name": "stack-hero",
+        "value": "760px"
+      },
+      {
+        "name": "stack-game-telemetry",
+        "value": "660px"
+      },
+      {
+        "name": "stack-main-lab-views",
+        "value": "34rem"
+      },
+      {
+        "name": "wrap-hud-status",
+        "value": "530px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Explore the engine",
+      "kind": "button",
+      "refersTo": "hero-primary",
+      "description": "Primary jump to the first chapter.",
+      "html": "<a class=\"ds-hero-link\" href=\"#world\">Explore the engine<svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M8 2.5v10m-4-4 4 4 4-4\"/></svg></a>",
+      "css": ".ds-hero-link{display:inline-flex;align-items:center;gap:.65rem;min-height:2.75rem;box-sizing:border-box;padding:.65rem .85rem;border:1px solid #f37361;background:#a42730;color:#fff4e7;font:700 .9rem \"IBM Plex Sans\",sans-serif;text-decoration:none;box-shadow:inset 0 1px #ef6c5b,inset 0 -2px #59151b} .ds-hero-link:hover{background:#bc353b} .ds-hero-link:focus-visible{outline:2px solid var(--doom-blue,#83c8b8);outline-offset:4px} .ds-hero-link:active{box-shadow:inset 0 2px #0e0a0b}"
+    },
+    {
+      "name": "Play the game",
+      "kind": "button",
+      "refersTo": "hero-secondary",
+      "description": "Secondary jump to the playable renderer.",
+      "html": "<a class=\"ds-hero-link\" href=\"#play\">Play the game<svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M5 3v10l7-5-7-5Z\"/></svg></a>",
+      "css": ".ds-hero-link{display:inline-flex;align-items:center;gap:.65rem;min-height:2.75rem;box-sizing:border-box;padding:.65rem .85rem;border:1px solid #8e756a;background:#241b1c;color:var(--doom-ink,#f4e9d7);font:700 .9rem \"IBM Plex Sans\",sans-serif;text-decoration:none;box-shadow:inset 0 1px #776055,inset 0 -2px #0e0a0b} .ds-hero-link:hover{background:#483134} .ds-hero-link:focus-visible{outline:2px solid var(--doom-blue,#83c8b8);outline-offset:4px} .ds-hero-link:active{box-shadow:inset 0 2px #0e0a0b}"
+    },
+    {
+      "name": "Chapter rail link",
+      "kind": "nav",
+      "refersTo": "chapter-link",
+      "description": "Numbered anchor with the current chapter treatment.",
+      "html": "<a class=\"ds-chapter\" aria-current=\"location\" href=\"#bsp\"><span aria-hidden=\"true\">04</span> BSP</a>",
+      "css": ".ds-chapter{display:inline-flex;align-items:center;gap:.5rem;min-height:3rem;box-sizing:border-box;padding:.58rem .78rem;border-inline:1px solid #564344;background:#261f20;color:var(--doom-ink,#f4e9d7);font:800 1rem/1.15 var(--doom-display,\"Barlow Condensed\",\"Arial Narrow\",sans-serif);letter-spacing:.055em;text-decoration:none;text-transform:uppercase;box-shadow:inset 0 1px #3f3233,inset 0 -2px #140f10} .ds-chapter span{color:var(--doom-hot,#ff7867);font:600 .69rem/1 var(--doom-mono,\"IBM Plex Mono\",ui-monospace,monospace);font-variant-numeric:tabular-nums} .ds-chapter:hover,.ds-chapter:focus-visible{background:#433132} .ds-chapter:focus-visible{outline:2px solid var(--doom-blue,#83c8b8);outline-offset:4px;outline-offset:-3px} .ds-chapter[aria-current]{background:#552526;box-shadow:inset 0 -3px var(--doom-hot,#ff7867)}"
+    },
+    {
+      "name": "Ray comparison disclosure",
+      "kind": "custom",
+      "refersTo": "ray-disclosure",
+      "description": "Native disclosure that opens the paired grid trace and wall columns.",
+      "html": "<details class=\"ds-ray\"><summary>Compare with grid raycasting</summary><p>This Wolfenstein-style renderer uses digital differential analysis (DDA) to step from one grid boundary to the next until each ray hits a wall.</p></details>",
+      "css": ".ds-ray{color:var(--doom-ink,#f4e9d7);background:var(--doom-paper,#191516);border:1px solid var(--doom-rule,#524340);font-family:\"IBM Plex Sans\",sans-serif} .ds-ray summary{min-height:2.75rem;box-sizing:border-box;padding:.65rem .85rem;cursor:pointer;font-size:.98rem;font-weight:700;background:#292223;box-shadow:inset 0 1px #604c47} .ds-ray summary::marker{color:var(--doom-hot,#ff7867)} .ds-ray summary:hover{background:#352829} .ds-ray summary:focus-visible{outline:2px solid var(--doom-blue,#83c8b8);outline-offset:4px} .ds-ray p{margin:0;padding:.85rem;font-size:.93rem;line-height:1.55}"
+    },
+    {
+      "name": "Ray angle control",
+      "kind": "input",
+      "description": "Native range with a label above it and a teal numerical readout alongside.",
+      "html": "<label class=\"ds-ray-angle\"><span>Camera angle</span><input type=\"range\" min=\"-180\" max=\"180\" value=\"0\"><span aria-hidden=\"true\">0°</span></label>",
+      "css": ".ds-ray-angle{display:grid;grid-template-columns:minmax(0,1fr) 4ch;align-items:center;gap:0 .55rem;color:var(--doom-ink,#f4e9d7);font:400 .82rem \"IBM Plex Sans\",sans-serif;color-scheme:dark} .ds-ray-angle span:first-child{grid-column:1/-1} .ds-ray-angle input{width:100%;min-width:0;min-height:1.8rem;margin:0;accent-color:var(--doom-blue,#83c8b8)} .ds-ray-angle input:focus-visible{outline:2px solid var(--doom-blue,#83c8b8);outline-offset:4px} .ds-ray-angle span:last-child{color:var(--doom-blue,#83c8b8);font-family:var(--doom-mono,\"IBM Plex Mono\",ui-monospace,monospace);font-variant-numeric:tabular-nums} @media (pointer:coarse){.ds-ray-angle input{min-height:2.75rem}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "An infernal field terminal",
+    "overview": "A pixel-art basin gives way to a continuous chapter rail, charcoal reading surfaces, and working instruments. The game uses a widescreen DOS-style presentation with a separate gray stone status bar.\n\nThis system applies to *The Math Behind DOOM*, its diagrams, and its playable renderer. The blog theme outside the article is independent."
+  }
+}

@@ -1,0 +1,130 @@
+---
+title: The Math Behind DOOM
+description: How a 1993 video game turned mathematical tricks into a 3D world.
+pubDate: 2026-11-11
+heroImage: ../../assets/doom/infernal-basin-social.jpg
+presentation: doom
+---
+
+import DoomChapter from '../../components/doom/DoomChapter.astro';
+import DoomLab from '../../components/doom/DoomLab.astro';
+import DoomGame from '../../components/doom/DoomGame.astro';
+import DoomRayLab from '../../components/doom/DoomRayLab.astro';
+
+<DoomChapter id="world" number="01" title="From map to room">
+  <DoomLab slot="demo" chapter={1} />
+
+Walk through a doorway in DOOM and you might step up into a room with a lower ceiling. On the map, that doorway starts as a line between two points. Each point has two coordinates, **x** and **y**, that locate it on the floor plan.
+
+The spaces beside those lines are called **sectors**. Each has a floor height and a ceiling height. A solid wall stretches between those heights at both ends of its line. Where two sectors meet, the space that both rooms have in common can stay open. If the first room runs from height 0 to 3 and the next from 1 to 2, the doorway is open from 1 to 2. The wall below it forms the step, and the wall above it fills the gap to the higher ceiling.
+
+The player also has a position on the map. The camera sits at eye height above the floor and points in the direction the player faces. Try moving and turning in the diagram. The view has height and depth even though the map is flat. That’s the idea behind **2.5D** here. Each playable spot has one floor and one ceiling, so separate rooms occupy different parts of the map. [DOOM’s map format](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/doomdata.h)
+
+</DoomChapter>
+
+<DoomChapter id="perspective" number="02" title="How perspective works">
+  <DoomLab slot="demo" chapter={2} />
+
+Imagine a clear window a fixed distance in front of your eye. Draw a straight line from your eye to a wall corner. Where the line crosses the window is where the corner appears on screen. If the wall moves twice as far forward, the same rise is spread over twice the distance. The line crosses the window half as far from its center. The sideways offset shrinks in the same way.
+
+To place a corner on screen, the engine needs to know **how far forward it is, how far sideways it is, and how high it sits relative to the eye**. Turning changes what counts as forward and right. The screen is the flat grid of pixels that shows the resulting view. Its top-left corner is **(0, 0)**, and pixel coordinates increase to the right and down. In the lab’s **640 × 400** view, straight ahead at eye level lands at **(320, 200)**.
+
+In the lab, the player starts at **(0, 0)** and faces toward increasing map x. The floor is at 0, the eye at 1, and the ceiling at 2. The wall runs from **A (4, 1)** to **B (4, −1)**. The top of edge A is four units forward, one to the right, and one above the eye.
+
+Picture the window one unit ahead. At the lab’s starting 90° view, it spans one unit to either side, or 320 pixels per unit. The line to A has made only a quarter of its sideways and upward trip when it crosses the window, so each offset is **320 ÷ 4 = 80 pixels**. Add 80 to move right and subtract 80 to move up.
+
+<div class="equation">
+  A top: 80 right, 80 up → (400, 120)
+  <br />A bottom: 80 right, 80 down → (400, 280)
+</div>
+
+Set **Wall X on the map** to **8** and watch the same edge shrink from **160 to 80 pixels**. The lab calculates the projection directly. The original DOOM used angle tables to find screen columns and scaled wall heights to find the top and bottom of each column. [Camera mapping](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/r_main.c) · [Wall columns](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/r_segs.c)
+
+</DoomChapter>
+
+<DoomChapter id="visibility" number="03" title="Why rendering everything is expensive">
+  <DoomLab slot="demo" chapter={3} />
+
+Imagine working through hundreds of walls in file order. Some point away from the viewer, others sit outside the screen, and many lie behind a nearer wall. Trying to draw them all spends CPU time on geometry that can never change the image.
+
+Backface culling rejects a one-sided wall when the camera lies on its hidden side. Frustum tests reject segments outside the view wedge, while clipping trims segments that cross its boundary. Both save projection work. Occlusion goes a step further. Once solid geometry covers a column, a farther wall cannot contribute to that column’s visible image.
+
+Switch modes on the same map. The counts come from the actual visibility pass, and the timings are samples from your browser. Compare the counts before interpreting small timing changes. Timer resolution, scheduling, and memory allocation can dominate a single frame.
+
+<DoomRayLab />
+
+</DoomChapter>
+
+<DoomChapter id="bsp" number="04" title="Binary space partitioning">
+  <DoomLab slot="demo" chapter={4} />
+
+Extend a wall segment into a line. Every point now falls on one side, on the line, or on the other side. The sign of a two-dimensional cross product supplies the test.
+
+<div class="equation">side(P) = (Bₓ − Aₓ)(Pᵧ − Aᵧ) − (Bᵧ − Aᵧ)(Pₓ − Aₓ)</div>
+
+When a segment crosses the partition, split it at the intersection and send each piece to its own half. Apply the same rule recursively. The resulting binary space partition, or **BSP**, stores the decisions once so the camera can reuse them every frame.
+
+Walk the tree from the root. The camera’s side determines which child to visit first. Visit the near child, handle the dividing geometry, then consider the far child. This is a spatial ordering, so it works without sorting every wall by its midpoint each frame. DOOM’s map tools prebuilt BSP nodes with subsector leaves. During rendering, the engine checks the far child’s bounding box against the current view and already covered screen ranges.
+
+Step through the tree and then move across a partition. The tree stays the same while the visiting order changes. The highlight connects each step to its real partition in the plan.
+
+</DoomChapter>
+
+<DoomChapter id="pixels" number="05" title="Turning walls into pixels">
+  <DoomLab slot="demo" chapter={5} />
+
+A wall starts as two points on the map and a pair of heights. Measure each endpoint from the camera, using **x** for sideways offset and **z** for depth straight ahead. Then trim the line where it crosses the view boundaries. The near boundary keeps us from dividing by zero when a point is right at the camera.
+
+<div class="equation">z ≥ near  −z tan(FOV/2) ≤ x ≤ z tan(FOV/2)</div>
+
+Project the clipped endpoints. Their screen x values bound a strip of columns. At each column, find the point where its viewing line intersects the wall, then project the wall’s top and bottom at that depth. A straight vertical edge in the world stays vertical on the screen because its upper and lower endpoints have identical camera x and depth.
+
+Select a segment and advance it through the stages. Watch the two-dimensional endpoints turn into a height span. The final framebuffer is discrete, so the span becomes an integer range of pixels.
+
+</DoomChapter>
+
+<DoomChapter id="surfaces" number="06" title="Textures, floors, and ceilings">
+  <DoomLab slot="demo" chapter={6} />
+
+A wall texture has its own coordinates. **u** measures distance along the wall and **v** measures height. Equal steps across the screen are unequal steps along a receding wall. Interpolating **u/z** and **1/z**, then dividing, recovers a perspective-correct texture coordinate.
+
+<div class="equation">u = lerp(u₀/z₀, u₁/z₁, t) / lerp(1/z₀, 1/z₁, t)</div>
+
+The floor poses an inverse problem. A row below the horizon implies a viewing ray angled downward. Intersect that ray with a horizontal plane, then sample the texture at the resulting world coordinates. The ceiling follows the same idea above the horizon. At the horizon the denominator approaches zero, so a finite map and its walls bound what you can see.
+
+DOOM collected visible floor and ceiling regions into **visplanes**, keyed by height, texture, and light level. Its plane renderer converted their column bounds into horizontal spans. This browser renderer samples sector planes directly and uses a depth buffer for surfaces and sprites. Toggle the layers to see which pass supplies each part of the scene. Its procedural textures and distance shading evoke the period’s palette-based lighting.
+
+</DoomChapter>
+
+<DoomChapter id="performance" number="07" title="The performance problem">
+  <DoomLab slot="demo" chapter={7} />
+
+A 320 × 200 frame contains 64,000 pixels. Doubling both dimensions quadruples the number of pixels while leaving the original map intact. Raising the field of view tends to expose more segments. The controls let you change those costs independently and see where your browser spends time.
+
+DOOM kept early 1990s CPUs busy with work that was cheap for the hardware: table lookups, fixed-point arithmetic, vertical wall columns, and horizontal plane spans. The prebuilt BSP gave the renderer near-to-far order, and a record of covered screen ranges let it discard work farther away. With a level camera and vertical walls, the renderer could draw walls in columns without having to handle the arbitrary triangles used by modern 3D engines.
+
+Wolfenstein-style raycasting casts rays through a grid to find wall hits. DOOM’s wall pass walks a BSP and projects segments into screen columns. Our wall pass follows the same broad approach with floating-point math and Canvas 2D. The charts measure this implementation on your device.
+
+</DoomChapter>
+
+<DoomChapter id="play" number="08" title="Play the mathematics">
+  <DoomGame slot="wide" />
+
+Find the exit through a small station of connected sectors. The game runs the same camera transforms, BSP traversal, wall projection, surface sampling, and sprite occlusion that you explored above. Open the engine inspector, select a wall on the map, and see where it lands in the frame.
+
+The simulation updates on fixed time steps. The renderer measures its own frame cost as it draws. Try the lower internal resolution while you move, then look at the column count and frame time in the inspector.
+
+</DoomChapter>
+
+<DoomChapter id="references" title="Read the original source">
+
+The historical details come from id Software’s released DOOM source. The browser engine is an independent educational implementation with an original level, textures, and sprites.
+
+- [BSP traversal, subsectors, and solid ranges — r_bsp.c](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/r_bsp.c)
+- [Wall columns, texture coordinates, and clipping — r_segs.c](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/r_segs.c)
+- [Visplanes and horizontal spans — r_plane.c](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/r_plane.c)
+- [Camera setup and angle tables — r_main.c](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/r_main.c)
+- [Low-level column and span drawing — r_draw.c](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/r_draw.c)
+- [Grid raycasting in Wolfenstein 3D — WL_DRAW.C](https://github.com/id-Software/wolf3d/blob/master/WOLFSRC/WL_DRAW.C)
+
+</DoomChapter>
