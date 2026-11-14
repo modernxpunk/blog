@@ -1,7 +1,7 @@
 ---
 import { type CollectionEntry, getCollection, render } from 'astro:content';
 import Layout from '@/layouts/main.astro';
-import DoomFeature from '@/components/doom/DoomFeature.astro';
+import DoomFeature from '@/components/doom/doom-feature.astro';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');

@@ -7,9 +7,12 @@ contributed MDX before building because it can execute code.
 
 1. `src/content.config.ts` validates the frontmatter for posts in `src/content/blog/`.
    Write dates as quoted `YYYY-MM-DD` strings so invalid dates fail the build.
-2. The home page and RSS list posts newest first. `src/pages/blog/[...slug].astro` builds
-   one page per collection ID under `/blog/`. Home, RSS, and sitemap links use
-   the same paths with a trailing slash.
+2. `src/pages/index.astro` builds the desktop homepage with About Me, a Blog Posts
+   folder, and a DOOM window that loads the shared game from `/play/doom/` on first
+   launch. The standalone route also works as a direct link. `/blog/` is the full article
+   index. The homepage folder, blog index, and RSS list posts newest first.
+   `src/pages/blog/[...slug].astro` builds one page per collection ID. Links to
+   pages use a trailing slash.
 3. `src/layouts/main.astro` provides the shared page layout.
    `src/components/base-head.astro` renders canonical URLs, social metadata, and
    `BlogPosting` structured data. Article dates in the metadata match the page.

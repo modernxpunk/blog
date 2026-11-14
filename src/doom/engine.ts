@@ -94,6 +94,16 @@ const EPSILON = 1e-6;
 const TEXEL_EPSILON = 1e-9;
 export const NEAR = 0.04;
 
+export function distanceToWall(point: Point, wall: Wall, x = point.x, y = point.y) {
+  const dx = wall.b.x - wall.a.x;
+  const dy = wall.b.y - wall.a.y;
+  const fraction = Math.max(
+    0,
+    Math.min(1, ((x - wall.a.x) * dx + (y - wall.a.y) * dy) / (dx * dx + dy * dy)),
+  );
+  return Math.hypot(x - (wall.a.x + dx * fraction), y - (wall.a.y + dy * fraction));
+}
+
 export function portalFloor(wall: Wall) {
   return Math.max(
     wall.front?.floor ?? -Infinity,

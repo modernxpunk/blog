@@ -1,13 +1,13 @@
 ---
 version: 1
-slug: 'src-components-doom-doomfeature-astro'
-primary_target: 'src/components/doom/DoomFeature.astro'
+slug: 'src-components-doom-doom-feature-astro'
+primary_target: 'src/components/doom/doom-feature.astro'
 related_targets:
   [
-    'src/components/doom/DoomChapter.astro',
-    'src/components/doom/DoomLab.astro',
-    'src/components/doom/DoomGame.astro',
-    'src/components/doom/DoomRayLab.astro',
+    'src/components/doom/doom-chapter.astro',
+    'src/components/doom/doom-lab.astro',
+    'src/components/doom/doom-game.astro',
+    'src/components/doom/doom-ray-lab.astro',
   ]
 ---
 

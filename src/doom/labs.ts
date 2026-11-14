@@ -1,5 +1,6 @@
 import {
   clipWall,
+  distanceToWall,
   focalLength,
   makeWorld,
   NEAR,
@@ -11,7 +12,6 @@ import {
   world,
   type BspNode,
   type Camera,
-  type Point,
   type RenderOptions,
   type RenderStats,
   type Sprite,
@@ -49,14 +49,6 @@ function getWorld(detail: number): World {
   const next = makeWorld(detail);
   worlds.set(detail, next);
   return next;
-}
-
-function segmentDistance(point: Point, { a, b }: Wall) {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const length = dx * dx + dy * dy;
-  const t = Math.min(1, Math.max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / length));
-  return Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy);
 }
 
 function parseControls(root: HTMLElement) {
@@ -475,7 +467,7 @@ function mountLab(root: HTMLElement) {
         let closest = 11 / space.scale;
         let selected: Wall | undefined;
         for (const wall of world.walls) {
-          const distance = segmentDistance(point, wall);
+          const distance = distanceToWall(point, wall);
           if (distance < closest) {
             closest = distance;
             selected = wall;

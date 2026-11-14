@@ -1,5 +1,12 @@
 const origin = process.argv[2] ?? 'https://modernpunk.dev';
-const paths = ['/', '/blog/the-math-behind-doom/', '/rss.xml', '/robots.txt', '/sitemap-index.xml'];
+const paths = [
+  '/',
+  '/blog/',
+  '/blog/the-math-behind-doom/',
+  '/rss.xml',
+  '/robots.txt',
+  '/sitemap-index.xml',
+];
 
 await Promise.all(
   paths.map(async (path) => {

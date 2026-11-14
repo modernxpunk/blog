@@ -3,9 +3,11 @@ import BaseHead from '@/components/base-head.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '@/consts';
 import type { ComponentProps } from 'astro/types';
 
-type Props = Partial<ComponentProps<typeof BaseHead>>;
+type Props = Partial<ComponentProps<typeof BaseHead>> & { desktop?: boolean };
 
-const { title = SITE_TITLE, description = SITE_DESCRIPTION, ...metadata } = Astro.props;
+const { title = SITE_TITLE, description = SITE_DESCRIPTION, desktop, ...metadata } = Astro.props;
+const path = Astro.url.pathname;
+const blogCurrent = path === '/blog/' ? 'page' : path.startsWith('/blog/') ? 'location' : undefined;
 ---
 
 <!doctype html>
@@ -14,11 +16,36 @@ const { title = SITE_TITLE, description = SITE_DESCRIPTION, ...metadata } = Astr
     <BaseHead title={title} description={description} {...metadata} />
   </head>
   <body>
-    <header class="border-b border-border bg-surface-raised">
-      <nav class="container">
-        <a href="/">modernpunk</a>
-      </nav>
-    </header>
+    {!desktop && (
+      <header class="border-b border-border bg-surface-raised">
+        <nav class="container site-nav" aria-label="Site">
+          <a href="/" aria-current={path === '/' ? 'page' : undefined}>
+            modernpunk
+          </a>
+          <a href="/blog/" aria-current={blogCurrent}>
+            Blog
+          </a>
+        </nav>
+      </header>
+    )}
     <slot />
   </body>
 </html>
+
+<style>
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    min-height: 2.75rem;
+  }
+
+  .site-nav a:first-child {
+    font-weight: 700;
+  }
+
+  .site-nav a:hover,
+  .site-nav a[aria-current] {
+    text-decoration: underline;
+  }
+</style>

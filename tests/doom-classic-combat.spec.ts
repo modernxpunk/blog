@@ -81,6 +81,42 @@ test('all eight classic weapons switch, spend their own ammo, and damage an enem
   }
 });
 
+test('reselecting the raised weapon cancels a pending switch', () => {
+  const game = new Simulation();
+  advance(game, 12);
+  game.weapons.add('shotgun');
+  game.selectWeapon(3);
+  advance(game, 3);
+  expect(game.weaponOffset).toBeGreaterThan(0);
+
+  const restored = Simulation.restore(game.snapshot());
+  for (const [level, selection] of [
+    [game, 2],
+    [restored, 'pistol'],
+  ] as const) {
+    level.selectWeapon(selection);
+    advance(level, 30);
+    expect(level.weapon).toBe('pistol');
+    expect(level.weaponOffset).toBe(0);
+  }
+});
+
+test('opening-map enemies attack less often on the two easiest settings', () => {
+  const easiest = new Simulation({ difficulty: 1 });
+  const easy = new Simulation({ difficulty: 2 });
+  const normal = new Simulation({ difficulty: 3 });
+  for (const level of [easiest, easy, normal]) {
+    level.drones = [{ ...enemyAt(level, 5, 4.5), cooldown: 0 }];
+    advance(level, 76);
+  }
+
+  expect(easiest.health).toBe(94);
+  expect(easy.health).toBe(94);
+  expect(normal.health).toBe(88);
+  advance(easy, 18);
+  expect(easy.health).toBe(normal.health);
+});
+
 test('a raised window passes in-range hitscan and projectiles and stops the sill and lintel', () => {
   const game = new Simulation();
   const start = { x: 6, y: 3.5 };

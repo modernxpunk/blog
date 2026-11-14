@@ -1,0 +1,91 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '@/layouts/main.astro';
+
+const posts = (await getCollection('blog')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const description = 'Notes on computer graphics, game engines, and web security.';
+const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
+---
+
+<Layout title="Blog · ModernPunk" description={description}>
+  <main class="container archive">
+    <h1>Blog</h1>
+    <p>{description}</p>
+    <ul class="archive-posts" role="list">
+      {posts.map(({ id, data }) => (
+        <li>
+          <h2>
+            <a href={`/blog/${id}/`}>{data.title}</a>
+          </h2>
+          <time datetime={data.pubDate.toISOString()}>{dateFormat.format(data.pubDate)}</time>
+          <p>{data.description}</p>
+        </li>
+      ))}
+    </ul>
+  </main>
+</Layout>
+
+<style>
+  .archive {
+    padding-block: clamp(2.5rem, 8vw, 6rem);
+  }
+
+  .archive h1 {
+    font-size: clamp(2.75rem, 8vw, 5rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+
+  .archive p {
+    max-width: 70ch;
+    color: var(--muted);
+  }
+
+  .archive > p {
+    margin-block: 0.75rem clamp(1.75rem, 5vw, 3.25rem);
+    font-size: 1.125rem;
+  }
+
+  .archive-posts {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .archive-posts li {
+    display: grid;
+    gap: 0.4rem 1.25rem;
+    padding-block: 1.4rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .archive-posts h2 {
+    font-size: clamp(1.25rem, 3vw, 1.6rem);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .archive-posts a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  .archive-posts a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .archive-posts time {
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (min-width: 42rem) {
+    .archive-posts li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+    }
+  }
+</style>

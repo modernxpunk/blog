@@ -1,0 +1,39 @@
+---
+import DoomGame from '@/components/doom/doom-game.astro';
+import Layout from '@/layouts/main.astro';
+import socialImage from '@/assets/doom/infernal-basin-social.jpg';
+---
+
+<Layout
+  desktop
+  title="Play DOOM · ModernPunk"
+  description="Play the DOOM-inspired Relay Station 04 mission in your browser."
+  image={socialImage}
+>
+  <main aria-label="DOOM game">
+    <DoomGame windowed />
+    <noscript>
+      <p>Enable JavaScript to play DOOM.</p>
+    </noscript>
+  </main>
+</Layout>
+
+<style>
+  @font-face {
+    font-family: 'Barlow Condensed';
+    src: url('../../assets/doom/barlow-condensed-800.woff2') format('woff2');
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+  }
+
+  main {
+    --doom-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    min-height: 100svh;
+    background: #191716;
+  }
+
+  noscript p {
+    padding: 0.75rem 0.85rem;
+  }
+</style>

@@ -151,6 +151,9 @@ test('starts the mission, moves and fires, inspects a wall, pauses, and restarts
   expect(display.width / display.height).toBeCloseTo(16 / 9, 2);
   if (isMobile) await expect(game.getByRole('button', { name: 'Move forward' })).toBeDisabled();
   await item('inspector').check();
+  await expect(game.getByText('Visible walls', { exact: true })).toBeVisible();
+  // Both visible pieces of wall 16 count as one source wall from the starting view.
+  await expect(item('visible')).toHaveText(/^11 \/ 146 ·/);
   await item('start').click();
   await expect(game).toHaveAttribute('data-game-state', 'playing');
   await expect(item('position')).toContainText(/\d/);

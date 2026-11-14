@@ -1,5 +1,6 @@
 import {
   clipWall,
+  distanceToWall,
   project,
   Renderer,
   type Camera,
@@ -10,7 +11,7 @@ import {
 import { ClassicAudio } from './classic-audio';
 import { ammoTypes, type Weapon } from './classic-rules';
 import { hudDigits } from './remaster-hud';
-import { distanceToWall, Simulation, simulationStep } from './simulation';
+import { Simulation, simulationStep } from './simulation';
 
 type Phase = 'ready' | 'playing' | 'paused' | 'won' | 'lost';
 const bindings = {
@@ -35,6 +36,7 @@ const saveKey = 'doom-relay-save-v1';
 export function mountGame(root: HTMLElement) {
   const get = <T extends HTMLElement | SVGElement = HTMLElement>(name: string) =>
     root.querySelector<T>(`[data-game-${name}]`)!;
+  const windowed = root.hasAttribute('data-game-windowed');
   const viewport = get('viewport');
   const canvas = get<HTMLCanvasElement>('view');
   const overlay = get('overlay');
@@ -75,7 +77,6 @@ export function mountGame(root: HTMLElement) {
   const setHealth = bindCounter('health');
   const setArmor = bindCounter('armor');
   const setShots = bindCounter('shots');
-  const setDrones = bindCounter('drones');
   const arms = weaponSlots.slice(1).map((id) => ({
     id,
     cell: root.querySelector<HTMLElement>(`[data-game-arm="${id}"]`)!,
@@ -181,7 +182,7 @@ export function mountGame(root: HTMLElement) {
     if (element.textContent !== next) element.textContent = next;
   }
 
-  function bindCounter(name: 'health' | 'shots' | 'drones' | 'ammo' | 'armor') {
+  function bindCounter(name: 'health' | 'shots' | 'ammo' | 'armor') {
     const value = get(name);
     const svg = root.querySelector<SVGSVGElement>(`[data-hud-digits="${name}"]`)!;
     const shape = svg.querySelector('path')!;
@@ -347,7 +348,6 @@ export function mountGame(root: HTMLElement) {
     setHealth(game.health);
     setArmor(game.armor);
     setShots(game.shots);
-    setDrones(game.remaining);
     for (const { cell, id } of arms) {
       const owned = game.weapons.has(id);
       if (cell.hasAttribute('data-owned') === owned) continue;
@@ -397,7 +397,7 @@ export function mountGame(root: HTMLElement) {
       `${Math.round((camera.angle * degrees + 360) % 360)}° / ${Math.round(camera.fov * degrees)}°`,
     );
     text(timing, `${stats.frameMs.toFixed(2)} ms · visibility ${stats.visibilityMs.toFixed(2)} ms`);
-    text(visible, `${stats.visible.length} / ${world.walls.length} · ${stats.columns} columns`);
+    text(visible, `${visibleWalls.size} / ${world.walls.length} · ${stats.columns} columns`);
     const nodes = stats.traversal.slice(0, 8).join(' › ');
     text(
       traversal,
@@ -542,7 +542,8 @@ export function mountGame(root: HTMLElement) {
     changePhase('playing');
     previousTime = performance.now();
     accumulator = 0;
-    viewport.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (windowed) window.scrollTo({ top: 0, behavior: 'instant' });
+    else viewport.scrollIntoView({ block: 'start', behavior: 'instant' });
     canvas.focus({ preventScroll: true });
     render(previousTime, true);
     frame = requestAnimationFrame(tick);
@@ -974,6 +975,20 @@ export function mountGame(root: HTMLElement) {
   });
   observer.observe(viewport);
   document.addEventListener('visibilitychange', () => document.hidden && pause(), options);
+  if (windowed && window.parent !== window) {
+    window.addEventListener(
+      'message',
+      (event) => {
+        if (
+          event.source === window.parent &&
+          event.origin === location.origin &&
+          event.data === 'doom:pause'
+        )
+          pause();
+      },
+      options,
+    );
+  }
   window.addEventListener('blur', () => keyCodes.clear(), options);
   window.addEventListener(
     'pagehide',

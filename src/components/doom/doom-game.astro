@@ -1,9 +1,14 @@
 ---
 import { world } from '@/doom/engine';
 import { baseAmmoLimits, episodes, initialAmmo, type Ammo } from '@/doom/classic-rules';
-import DoomHudNumber from './DoomHudNumber.astro';
-import DoomWeapon from './DoomWeapon.astro';
+import DoomHudNumber from './doom-hud-number.astro';
+import DoomWeapon from './doom-weapon.astro';
 
+interface Props {
+  windowed?: boolean;
+}
+
+const { windowed = false } = Astro.props;
 const ammoLabels: [Ammo, string][] = [
   ['bullets', 'BULL'],
   ['shells', 'SHEL'],
@@ -20,7 +25,12 @@ const weaponSlots = [
 ];
 ---
 
-<div class="doom-game" data-doom-game data-game-state="ready">
+<div
+  class="doom-game"
+  data-doom-game
+  data-game-state="ready"
+  data-game-windowed={windowed ? '' : undefined}
+>
   <div class="viewport" data-game-viewport>
     <canvas
       data-game-view
@@ -227,7 +237,6 @@ const weaponSlots = [
     </dl>
     <div hidden>
       <DoomHudNumber label="Shots fired" name="shots" value={0} />
-      <DoomHudNumber label="Enemies remaining" name="drones" value={world.enemies.length} />
     </div>
   </div>
   <p class="instructions" id="doom-controls" tabindex="-1">
@@ -291,7 +300,7 @@ const weaponSlots = [
     <button type="button" data-game-restart>
       Restart
     </button>
-    <button type="button" data-game-fullscreen>
+    <button type="button" data-game-fullscreen hidden={windowed}>
       Fullscreen
     </button>
     <button type="button" data-game-map-toggle aria-pressed="false" disabled>
@@ -335,7 +344,7 @@ const weaponSlots = [
           <dd data-game-timing>—</dd>
         </div>
         <div>
-          <dt>Visible segments</dt>
+          <dt>Visible walls</dt>
           <dd data-game-visible>—</dd>
         </div>
         <div>

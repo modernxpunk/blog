@@ -15,6 +15,7 @@ import {
   type Weapon,
 } from './classic-rules';
 import {
+  distanceToWall,
   makeWorld,
   portalCeiling,
   portalFloor,
@@ -87,16 +88,6 @@ type Mechanism = {
   hold: number;
   active: boolean;
 };
-
-export function distanceToWall(point: Point, wall: Wall, x = point.x, y = point.y) {
-  const dx = wall.b.x - wall.a.x;
-  const dy = wall.b.y - wall.a.y;
-  const fraction = Math.max(
-    0,
-    Math.min(1, ((x - wall.a.x) * dx + (y - wall.a.y) * dy) / (dx * dx + dy * dy)),
-  );
-  return Math.hypot(x - (wall.a.x + dx * fraction), y - (wall.a.y + dy * fraction));
-}
 
 function intersectionFraction(start: Point, end: Point, wall: Wall) {
   const dx = end.x - start.x;
@@ -348,6 +339,8 @@ export class Simulation {
         weapon !== this.weapon,
     );
     if (selected) this.pendingWeapon = selected;
+    else if (slot === this.weapon || slot === weaponRules[this.weapon].slot)
+      this.pendingWeapon = null;
   }
 
   useDoor() {
@@ -828,7 +821,8 @@ export class Simulation {
     ) {
       enemy.state = distance < 0.82 && rule.attack !== 'hitscan' ? 'melee' : 'ranged';
       enemy.phase = 0;
-      enemy.cooldown = this.difficulty >= 4 ? 0.7 : 1.05;
+      const easierOpeningMap = this.intro && this.difficulty <= 2;
+      enemy.cooldown = this.difficulty >= 4 ? 0.7 : easierOpeningMap ? 1.3 : 1.05;
       return;
     }
     if (enemy.state !== 'chase') enemy.phase = 0;

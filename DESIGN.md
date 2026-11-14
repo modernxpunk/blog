@@ -92,6 +92,7 @@ components:
 A pixel-art basin gives way to a continuous chapter rail, charcoal reading surfaces, and working instruments. The game uses a widescreen DOS-style presentation with a separate gray stone status bar.
 
 This system applies to _The Math Behind DOOM_, its diagrams, and its playable renderer. The blog theme outside the article is independent.
+The homepage's desktop styling is documented in the [ModernPunk desktop brief](.impeccable/surfaces/src-pages-index-astro.md).
 
 ## Colors
 

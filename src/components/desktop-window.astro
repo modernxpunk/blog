@@ -1,0 +1,197 @@
+---
+interface Props {
+  id: string;
+  name: string;
+  open?: boolean;
+}
+
+const { id, name, open = true } = Astro.props;
+---
+
+<section
+  class="window"
+  data-window={id}
+  data-window-state={open ? 'open' : 'closed'}
+  aria-label={name}
+  hidden={!open}
+>
+  <header
+    class="titlebar"
+    data-window-bar
+    tabindex="0"
+    aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+    hidden
+  >
+    <slot name="icon" />
+    <span>{name}</span>
+    <div class="window-controls">
+      <button
+        type="button"
+        data-window-minimize
+        aria-label={`Minimize ${name}`}
+        title="Minimize"
+      ></button>
+      <button type="button" data-window-close aria-label={`Close ${name}`} title="Close"></button>
+    </div>
+  </header>
+
+  <details id={id} open>
+    <summary class="titlebar">
+      <slot name="icon" />
+      <span>{name}</span>
+      <span class="summary-marker" aria-hidden="true"></span>
+    </summary>
+    <slot />
+  </details>
+</section>
+
+<style>
+  .window {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #10357b;
+    border-radius: 0.66rem;
+    background: var(--paper);
+    box-shadow: 0 16px 36px #071c3c4f;
+  }
+
+  .window[data-window-active] {
+    z-index: 1;
+  }
+
+  .window[hidden],
+  .titlebar[hidden] {
+    display: none;
+  }
+
+  .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.625rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.74rem;
+    background: linear-gradient(#4283e1, #2257ac 19%, #19478e 90%);
+    box-shadow: inset 0 1px #9ac9ff;
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  header.titlebar {
+    background: linear-gradient(#5277a9, #305689 19%, #274a78 90%);
+  }
+
+  [data-window-active] > header.titlebar {
+    background: linear-gradient(#4283e1, #2257ac 19%, #19478e 90%);
+  }
+
+  summary.titlebar {
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary.titlebar::-webkit-details-marker {
+    display: none;
+  }
+
+  .titlebar :global(.icon) {
+    --size: 1.1rem;
+  }
+
+  .titlebar:focus-visible,
+  .window-controls button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -3px;
+  }
+
+  .window-controls {
+    display: flex;
+    gap: 0.25rem;
+    margin-left: auto;
+  }
+
+  .window-controls button,
+  .summary-marker {
+    position: relative;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid #a9c8f3;
+    border-radius: 0.25rem;
+    background: #1b4384;
+  }
+
+  .window-controls button:hover {
+    background: #2a60a7;
+  }
+
+  .window-controls [data-window-close] {
+    background: #99463f;
+    border-color: #edaca3;
+  }
+
+  .window-controls [data-window-close]:hover {
+    background: #b4493c;
+  }
+
+  .window-controls button::before,
+  [data-window-close]::after,
+  .summary-marker::before,
+  .summary-marker::after {
+    position: absolute;
+    top: calc(50% - 1px);
+    left: calc(50% - 5px);
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: #fff;
+    content: '';
+  }
+
+  [data-window-minimize]::before {
+    margin-top: 4px;
+  }
+
+  [data-window-close]::before {
+    transform: rotate(45deg);
+  }
+
+  [data-window-close]::after {
+    transform: rotate(-45deg);
+  }
+
+  .summary-marker {
+    margin-left: auto;
+  }
+
+  .summary-marker::after {
+    transform: rotate(90deg);
+  }
+
+  details[open] .summary-marker::after {
+    display: none;
+  }
+
+  @media (width > 49rem) {
+    .window {
+      translate: var(--window-x, 0px) var(--window-y, 0px);
+    }
+
+    header.titlebar {
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    [data-window-dragging] > header.titlebar {
+      cursor: grabbing;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .window-controls button {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
+</style>
