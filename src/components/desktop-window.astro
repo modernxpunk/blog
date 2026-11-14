@@ -1,11 +1,14 @@
 ---
+import frame from '@/assets/desktop/victorian-window-frame.webp';
+
 interface Props {
   id: string;
   name: string;
   open?: boolean;
+  nativeFallback?: boolean;
 }
 
-const { id, name, open = true } = Astro.props;
+const { id, name, open = true, nativeFallback = false } = Astro.props;
 ---
 
 <section
@@ -13,7 +16,8 @@ const { id, name, open = true } = Astro.props;
   data-window={id}
   data-window-state={open ? 'open' : 'closed'}
   aria-label={name}
-  hidden={!open}
+  hidden={!open && !nativeFallback}
+  style={`--window-frame: url(${frame.src})`}
 >
   <header
     class="titlebar"
@@ -35,7 +39,7 @@ const { id, name, open = true } = Astro.props;
     </div>
   </header>
 
-  <details id={id} open>
+  <details id={id} open={open}>
     <summary class="titlebar">
       <slot name="icon" />
       <span>{name}</span>
@@ -47,17 +51,39 @@ const { id, name, open = true } = Astro.props;
 
 <style>
   .window {
+    --rail: clamp(0.82rem, 2.3vw, 1.4rem);
+    --crest: clamp(2.1rem, 4.2vw, 3rem);
+    --sill: clamp(1.05rem, 2.5vw, 1.65rem);
     position: relative;
+    z-index: 1;
     min-width: 0;
-    overflow: hidden;
-    border: 1px solid #10357b;
-    border-radius: 0.66rem;
-    background: var(--paper);
-    box-shadow: 0 16px 36px #071c3c4f;
+    isolation: isolate;
+    padding: 0 var(--rail) var(--sill);
+    background: linear-gradient(var(--paper), var(--paper)) center / calc(100% - var(--rail))
+      calc(100% - var(--sill)) no-repeat;
+    color: var(--ink, #f0e1d1);
+    color-scheme: dark;
+  }
+
+  .window::before {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-style: solid;
+    border-color: transparent;
+    border-width: var(--crest) calc(var(--rail) * 2.7) var(--sill) calc(var(--rail) * 4.9);
+    border-image: var(--window-frame) 82 115 77 208 stretch;
+    pointer-events: none;
+    filter: drop-shadow(0 5px 5px #070305d9) brightness(0.78);
+    content: '';
   }
 
   .window[data-window-active] {
-    z-index: 1;
+    z-index: 2;
+  }
+
+  .window[data-window-active]::before {
+    filter: drop-shadow(0 7px 6px #070305e6);
   }
 
   .window[hidden],
@@ -66,24 +92,21 @@ const { id, name, open = true } = Astro.props;
   }
 
   .titlebar {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-height: 2.625rem;
-    padding: 0.25rem 0.5rem 0.25rem 0.74rem;
-    background: linear-gradient(#4283e1, #2257ac 19%, #19478e 90%);
-    box-shadow: inset 0 1px #9ac9ff;
-    color: #fff;
-    font-size: 0.9rem;
-    font-weight: 600;
+    padding: calc(var(--crest) + 0.32rem) 0.8rem 0.4rem;
+    border-bottom: 1px solid #5a3b35;
+    background: linear-gradient(to bottom, transparent var(--crest), #210f13 var(--crest));
+    color: #eedace;
+    font:
+      600 1rem / 1.2 Georgia,
+      serif;
   }
 
-  header.titlebar {
-    background: linear-gradient(#5277a9, #305689 19%, #274a78 90%);
-  }
-
-  [data-window-active] > header.titlebar {
-    background: linear-gradient(#4283e1, #2257ac 19%, #19478e 90%);
+  [data-window-active] > .titlebar {
+    background: linear-gradient(to bottom, transparent var(--crest), #321619 var(--crest));
   }
 
   summary.titlebar {
@@ -96,19 +119,28 @@ const { id, name, open = true } = Astro.props;
   }
 
   .titlebar :global(.icon) {
-    --size: 1.1rem;
+    --size: 1rem;
   }
 
-  .titlebar:focus-visible,
-  .window-controls button:focus-visible {
-    outline: 2px solid #fff;
+  .titlebar:focus-visible {
+    outline: 2px solid var(--desktop-focus, #ffd2be);
     outline-offset: -3px;
+    z-index: 2;
+  }
+
+  .window-controls button:focus-visible {
+    outline: 2px solid var(--desktop-focus, #ffd2be);
+    outline-offset: 1px;
   }
 
   .window-controls {
+    position: absolute;
+    z-index: 3;
+    top: calc(var(--crest) / 2);
+    right: 0.15rem;
     display: flex;
-    gap: 0.25rem;
-    margin-left: auto;
+    gap: 0.38rem;
+    transform: translateY(-50%);
   }
 
   .window-controls button,
@@ -116,22 +148,19 @@ const { id, name, open = true } = Astro.props;
     position: relative;
     width: 2rem;
     height: 2rem;
-    border: 1px solid #a9c8f3;
-    border-radius: 0.25rem;
-    background: #1b4384;
+    border: 1px solid #be9d98;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 27%, #63343b, #2d131b 47%, #10090e 77%);
+    color: #fff1e4;
+    box-shadow:
+      inset 0 0 0 2px #170b11,
+      inset 0 1px 0 3px #77575b,
+      0 2px 4px #080406;
   }
 
   .window-controls button:hover {
-    background: #2a60a7;
-  }
-
-  .window-controls [data-window-close] {
-    background: #99463f;
-    border-color: #edaca3;
-  }
-
-  .window-controls [data-window-close]:hover {
-    background: #b4493c;
+    background: radial-gradient(ellipse at 50% 27%, #a1535b, #4d1d27 47%, #14090e 77%);
+    border-color: #f2c9b8;
   }
 
   .window-controls button::before,
@@ -144,12 +173,8 @@ const { id, name, open = true } = Astro.props;
     width: 10px;
     height: 2px;
     border-radius: 1px;
-    background: #fff;
+    background: currentColor;
     content: '';
-  }
-
-  [data-window-minimize]::before {
-    margin-top: 4px;
   }
 
   [data-window-close]::before {
@@ -161,6 +186,8 @@ const { id, name, open = true } = Astro.props;
   }
 
   .summary-marker {
+    width: 1.25rem;
+    height: 1.25rem;
     margin-left: auto;
   }
 
@@ -189,9 +216,13 @@ const { id, name, open = true } = Astro.props;
   }
 
   @media (pointer: coarse) {
+    .window-controls {
+      top: max(1.45rem, var(--crest) / 2);
+    }
+
     .window-controls button {
-      width: 2.5rem;
-      height: 2.5rem;
+      width: 2.75rem;
+      height: 2.75rem;
     }
   }
 </style>

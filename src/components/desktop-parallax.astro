@@ -1,0 +1,185 @@
+---
+import sky from '../assets/desktop/gothic-sky.webp';
+import ruins from '../assets/desktop/gothic-ruins.webp';
+import foreground from '../assets/desktop/gothic-foreground.webp';
+
+const layers = { sky, ruins, foreground };
+---
+
+<div id="desktop-wallpaper" class="parallax" data-parallax aria-hidden="true">
+  {Object.entries(layers).map(([depth, image]) => (
+    <img data-depth={depth} src={image.src} width={image.width} height={image.height} alt="" />
+  ))}
+</div>
+
+<script>
+  const scene = document.querySelector<HTMLElement>('[data-parallax]');
+  const workspace = scene?.parentElement;
+  const toggle = document.querySelector<HTMLButtonElement>('[data-parallax-toggle]');
+  if (scene && workspace && toggle) {
+    const images = [...scene.querySelectorAll('img')];
+    let preference: string | null = null;
+    let enabled = false;
+    try {
+      preference = localStorage.getItem('modernpunk-parallax');
+    } catch {
+      // The switch still works for this visit when storage is unavailable.
+    }
+    let touch: { id: number; x: number; y: number } | undefined;
+    let targetX = 0;
+    let targetY = 0;
+    let cameraX = 0;
+    let cameraY = 0;
+    let frame = 0;
+    let lastTime = 0;
+
+    Promise.all(images.map((image) => image.decode())).then(
+      () => {
+        scene.dataset.ready = '';
+        toggle.hidden = false;
+      },
+      () => {
+        /* The original wallpaper remains visible if a sprite fails to load. */
+      },
+    );
+
+    const clamp = (offset: number) => Math.min(1, Math.max(-1, offset));
+
+    const render = (time: number) => {
+      // One camera keeps the layers in step while the frame rate changes.
+      const easing = 1 - Math.exp(-Math.max(0, time - lastTime) / 62);
+      lastTime = time;
+      cameraX += (targetX - cameraX) * easing;
+      cameraY += (targetY - cameraY) * easing;
+      const settled = Math.hypot(targetX - cameraX, targetY - cameraY) < 0.002;
+      if (settled) {
+        cameraX = targetX;
+        cameraY = targetY;
+      }
+      scene.style.setProperty('--pan-x', String(cameraX));
+      scene.style.setProperty('--pan-y', String(cameraY));
+      frame = settled ? 0 : requestAnimationFrame(render);
+    };
+
+    const aim = (x: number, y: number) => {
+      targetX = clamp(x);
+      targetY = clamp(y);
+      if (frame || (cameraX === targetX && cameraY === targetY)) return;
+      lastTime = performance.now();
+      frame = requestAnimationFrame(render);
+    };
+
+    const move = (event: PointerEvent) => {
+      if (!enabled || !event.isPrimary) return;
+      if (event.pointerType === 'touch') {
+        if (touch?.id === event.pointerId) {
+          aim((event.clientX - touch.x) / 85, (event.clientY - touch.y) / 85);
+        }
+        return;
+      }
+      if (event.buttons) return;
+      const { left, top, width, height } = workspace.getBoundingClientRect();
+      aim(1 - (2 * (event.clientX - left)) / width, 1 - (2 * (event.clientY - top)) / height);
+    };
+
+    const recenter = () => {
+      touch = undefined;
+      aim(0, 0);
+    };
+
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      targetX = targetY = cameraX = cameraY = 0;
+      touch = undefined;
+      scene.style.removeProperty('--pan-x');
+      scene.style.removeProperty('--pan-y');
+    };
+
+    workspace.addEventListener('pointerdown', (event) => {
+      if (!enabled || event.pointerType !== 'touch' || !event.isPrimary) return;
+      if ((event.target as Element).closest('a, button, [data-window]')) return;
+      touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    workspace.addEventListener('pointermove', move, { passive: true });
+    workspace.addEventListener('pointerleave', recenter);
+    const finishTouch = (event: PointerEvent) => {
+      if (touch?.id === event.pointerId) recenter();
+    };
+    workspace.addEventListener('pointerup', finishTouch);
+    workspace.addEventListener('pointercancel', finishTouch);
+    const syncPreference = () => {
+      enabled = preference !== 'off';
+      toggle.setAttribute('aria-pressed', String(enabled));
+      if (!enabled) stop();
+    };
+    toggle.addEventListener('click', () => {
+      preference = enabled ? 'off' : 'on';
+      syncPreference();
+      try {
+        localStorage.setItem('modernpunk-parallax', preference);
+      } catch {
+        // Keep the in-memory choice.
+      }
+    });
+    syncPreference();
+  }
+</script>
+
+<style>
+  .parallax {
+    --camera-range-x: 48px;
+    --camera-range-y: 28px;
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .parallax[data-ready] {
+    opacity: 1;
+  }
+
+  .parallax::after {
+    position: absolute;
+    inset: 0;
+    background: var(--wallpaper-scrim);
+    content: '';
+  }
+
+  .parallax img {
+    position: absolute;
+    inset: calc(-1px - var(--camera-range-y)) calc(-1px - var(--camera-range-x));
+    width: calc(100% + 2px + 2 * var(--camera-range-x));
+    max-width: none;
+    height: calc(100% + 2px + 2 * var(--camera-range-y));
+    object-fit: cover;
+    translate: calc(var(--pan-x, 0) * var(--camera-range-x) * var(--depth))
+      calc(var(--pan-y, 0) * var(--camera-range-y) * var(--depth));
+  }
+
+  [data-depth='sky'] {
+    --depth: 0.1;
+  }
+
+  [data-depth='ruins'] {
+    --depth: 0.36;
+  }
+
+  [data-depth='foreground'] {
+    --depth: 1;
+  }
+
+  @media (width <= 49rem) {
+    .parallax {
+      --camera-range-x: 20px;
+      --camera-range-y: 9px;
+    }
+
+    .parallax img {
+      object-position: 49% center;
+    }
+  }
+</style>

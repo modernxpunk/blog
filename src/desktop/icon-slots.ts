@@ -1,22 +1,18 @@
-const slotOrderKey = 'modernpunk-desktop-icon-order';
+const slotKey = 'modernpunk-desktop-icon-slots';
+const legacyOrderKey = 'modernpunk-desktop-icon-order';
 
 export function mountIconSlots(shortcuts: HTMLElement) {
   const icons = [...shortcuts.querySelectorAll<HTMLAnchorElement>(':scope > a[data-folder]')];
-  const ids = new Map(icons.map((icon) => [icon.dataset.folder, icon]));
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(slotOrderKey) ?? 'null');
-    if (
-      Array.isArray(saved) &&
-      saved.length === icons.length &&
-      new Set(saved).size === icons.length &&
-      saved.every((id) => typeof id === 'string' && ids.has(id))
-    ) {
-      icons.splice(0, icons.length, ...saved.map((id) => ids.get(id)!));
-      shortcuts.append(...icons);
-    }
-  } catch {
-    // The current page can still be rearranged when browser storage is unavailable.
-  }
+  const preview = shortcuts.querySelector<HTMLElement>('.slot-preview')!;
+  const layouts = new Map<string, number[]>();
+  let positions: number[] = [];
+  let columns = 0;
+  let rows = 0;
+  let layoutKey = '';
+  let drag:
+    | { icon: HTMLAnchorElement; pointer: number; x: number; y: number; moved: boolean }
+    | undefined;
+  let suppressClick: HTMLAnchorElement | undefined;
 
   shortcuts.setAttribute('data-icon-slots', '');
   for (const icon of icons) {
@@ -27,17 +23,81 @@ export function mountIconSlots(shortcuts: HTMLElement) {
     icon.draggable = false;
   }
 
-  function swap(icon: HTMLAnchorElement, index: number) {
-    const from = icons.indexOf(icon);
-    if (index < 0 || index >= icons.length || index === from) return;
-    const focused = document.activeElement === icon;
-    [icons[from], icons[index]] = [icons[index], icons[from]];
-    shortcuts.append(...icons);
-    if (focused) icon.focus({ preventScroll: true });
+  function place(element: HTMLElement, slot: number) {
+    element.style.setProperty('--slot-column', String((slot % columns) + 1));
+    element.style.setProperty('--slot-row', String(Math.floor(slot / columns) + 1));
+  }
+
+  function readLayout(defaults: number[]) {
     try {
-      localStorage.setItem(slotOrderKey, JSON.stringify(icons.map((item) => item.dataset.folder)));
+      const saved: unknown = JSON.parse(localStorage.getItem(layoutKey) ?? 'null');
+      if (
+        Array.isArray(saved) &&
+        saved.length === icons.length &&
+        new Set(saved).size === icons.length &&
+        saved.every(
+          (slot) =>
+            typeof slot === 'number' &&
+            Number.isInteger(slot) &&
+            slot >= 0 &&
+            slot < columns * rows,
+        )
+      ) {
+        return saved as number[];
+      }
+
+      const order: unknown = JSON.parse(localStorage.getItem(legacyOrderKey) ?? 'null');
+      if (
+        Array.isArray(order) &&
+        order.length === icons.length &&
+        new Set(order).size === icons.length &&
+        icons.every((icon) => order.includes(icon.dataset.folder))
+      ) {
+        return icons.map((icon) => defaults[order.indexOf(icon.dataset.folder)]);
+      }
     } catch {
-      // The new order remains usable for this visit.
+      // The shortcuts remain usable when browser storage is unavailable.
+    }
+    return defaults;
+  }
+
+  function refreshGrid() {
+    const style = getComputedStyle(shortcuts);
+    const nextColumns = Number(style.getPropertyValue('--slot-columns'));
+    const nextRows = Number(style.getPropertyValue('--slot-rows'));
+    if (!nextColumns || !nextRows || (columns === nextColumns && rows === nextRows)) return;
+    clearDrag();
+    columns = nextColumns;
+    rows = nextRows;
+    layoutKey = `${slotKey}-${columns}x${rows}`;
+    const defaults = icons.map((icon) => {
+      icon.style.removeProperty('--slot-column');
+      icon.style.removeProperty('--slot-row');
+      const style = getComputedStyle(icon);
+      const column = Number(style.getPropertyValue('--slot-column')) - 1;
+      const row = Number(style.getPropertyValue('--slot-row')) - 1;
+      return row * columns + column;
+    });
+    positions = layouts.get(layoutKey) ?? readLayout(defaults);
+    layouts.set(layoutKey, positions);
+    icons.forEach((icon, index) => place(icon, positions[index]));
+  }
+
+  function moveIcon(icon: HTMLAnchorElement, slot: number) {
+    const index = icons.indexOf(icon);
+    const previous = positions[index];
+    if (slot < 0 || slot >= columns * rows || slot === previous) return;
+    const occupant = positions.indexOf(slot);
+    if (occupant !== -1) {
+      positions[occupant] = previous;
+      place(icons[occupant], previous);
+    }
+    positions[index] = slot;
+    place(icon, slot);
+    try {
+      localStorage.setItem(layoutKey, JSON.stringify(positions));
+    } catch {
+      // The current visit can still be rearranged without storage.
     }
   }
 
@@ -46,19 +106,25 @@ export function mountIconSlots(shortcuts: HTMLElement) {
     return target?.parentElement === shortcuts ? target : null;
   }
 
-  let drag:
-    | {
-        icon: HTMLAnchorElement;
-        pointer: number;
-        x: number;
-        y: number;
-        slots: DOMRect[];
-        bounds: DOMRect;
-        moved: boolean;
-        target: number;
-      }
-    | undefined;
-  let suppressClick: HTMLAnchorElement | undefined;
+  function targetSlot({ clientX, clientY }: PointerEvent) {
+    const { left, top, width, height, right, bottom } = shortcuts.getBoundingClientRect();
+    if (clientX < left || clientX >= right || clientY < top || clientY >= bottom) return -1;
+    const column = Math.floor(((clientX - left) / width) * columns);
+    const row = Math.floor(((clientY - top) / height) * rows);
+    return row * columns + column;
+  }
+
+  function clearDrag() {
+    if (!drag) return;
+    const { icon, pointer } = drag;
+    if (drag.moved) suppressClick = icon;
+    drag = undefined;
+    icon.removeAttribute('data-icon-dragging');
+    icon.style.removeProperty('--icon-drag-x');
+    icon.style.removeProperty('--icon-drag-y');
+    preview.hidden = true;
+    if (icon.hasPointerCapture(pointer)) icon.releasePointerCapture(pointer);
+  }
 
   shortcuts.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0 || drag) return;
@@ -66,60 +132,30 @@ export function mountIconSlots(shortcuts: HTMLElement) {
     const icon = getIcon(event);
     if (!icon) return;
     icon.setPointerCapture(event.pointerId);
-    drag = {
-      icon,
-      pointer: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      bounds: shortcuts.getBoundingClientRect(),
-      slots: icons.map((item) => item.getBoundingClientRect()),
-      moved: false,
-      target: -1,
-    };
+    drag = { icon, pointer: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
   });
 
   shortcuts.addEventListener('pointermove', (event) => {
     if (!drag || drag.pointer !== event.pointerId) return;
-    const { clientX, clientY } = event;
-    const dx = clientX - drag.x;
-    const dy = clientY - drag.y;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 7) return;
     drag.moved = true;
     drag.icon.setAttribute('data-icon-dragging', '');
     drag.icon.style.setProperty('--icon-drag-x', `${dx}px`);
     drag.icon.style.setProperty('--icon-drag-y', `${dy}px`);
 
-    const { left, right, top, bottom } = drag.bounds;
-    let target = -1;
-    if (clientX >= left && clientX <= right && clientY >= top && clientY <= bottom) {
-      let closest = Infinity;
-      drag.slots.forEach((slot, index) => {
-        const distance = Math.hypot(
-          clientX - slot.x - slot.width / 2,
-          clientY - slot.y - slot.height / 2,
-        );
-        if (distance >= closest) return;
-        closest = distance;
-        target = index;
-      });
-    }
-    if (target === drag.target) return;
-    icons[drag.target]?.removeAttribute('data-icon-drop-target');
-    drag.target = target;
-    if (icons[target] !== drag.icon) icons[target]?.setAttribute('data-icon-drop-target', '');
+    const slot = targetSlot(event);
+    preview.hidden = slot < 0 || slot === positions[icons.indexOf(drag.icon)];
+    if (!preview.hidden) place(preview, slot);
   });
 
   function finish(event: PointerEvent) {
     if (!drag || drag.pointer !== event.pointerId) return;
-    const { icon, moved, target } = drag;
-    drag = undefined;
-    icon.removeAttribute('data-icon-dragging');
-    icon.style.removeProperty('--icon-drag-x');
-    icon.style.removeProperty('--icon-drag-y');
-    icons[target]?.removeAttribute('data-icon-drop-target');
-    if (!moved || event.type !== 'pointerup') return;
-    suppressClick = icon;
-    swap(icon, target);
+    const { icon, moved } = drag;
+    const slot = moved && event.type === 'pointerup' ? targetSlot(event) : -1;
+    clearDrag();
+    if (slot >= 0) moveIcon(icon, slot);
   }
 
   shortcuts.addEventListener('pointerup', finish);
@@ -138,13 +174,21 @@ export function mountIconSlots(shortcuts: HTMLElement) {
   );
 
   shortcuts.addEventListener('keydown', (event) => {
-    if (!event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (drag || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
     const icon = getIcon(event);
     if (!icon) return;
-    const previous = event.key === 'ArrowLeft' || event.key === 'ArrowUp';
-    const next = event.key === 'ArrowRight' || event.key === 'ArrowDown';
-    if (!previous && !next) return;
+    const dx = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');
+    const dy = Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp');
+    if (!dx && !dy) return;
     event.preventDefault();
-    swap(icon, icons.indexOf(icon) + (previous ? -1 : 1));
+    const slot = positions[icons.indexOf(icon)];
+    const column = (slot % columns) + dx;
+    const row = Math.floor(slot / columns) + dy;
+    if (column >= 0 && column < columns && row >= 0 && row < rows) {
+      moveIcon(icon, row * columns + column);
+    }
   });
+
+  refreshGrid();
+  new ResizeObserver(refreshGrid).observe(shortcuts);
 }

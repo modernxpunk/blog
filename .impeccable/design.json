@@ -1,9 +1,19 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-11T18:06:42.283Z",
-  "title": "Design System: The Math Behind DOOM",
+  "generatedAt": "2026-11-14T10:45:25.649Z",
+  "title": "Design System for ModernPunk Field Notes",
   "extensions": {
     "shadows": [
+      {
+        "name": "desktop-shortcut-art",
+        "value": "drop-shadow(0 0.35rem 0.45rem #070305)",
+        "purpose": "Separates the carved pewter shortcut silhouettes from the observatory wallpaper."
+      },
+      {
+        "name": "desktop-window",
+        "value": "drop-shadow(0 7px 6px #070305e6)",
+        "purpose": "Lifts the carved metal frame above the wallpaper when the window is active."
+      },
       {
         "name": "diagram-housing",
         "value": "0 0.7rem 1.75rem #08060866",
@@ -17,12 +27,30 @@
     ],
     "motion": [
       {
+        "name": "desktop-window-transition",
+        "value": "230ms open, 180ms close or minimize, cubic-bezier(.2, .66, .24, 1)",
+        "purpose": "Links the window to its launcher or taskbar button. Reduced motion skips the transition."
+      },
+      {
+        "name": "desktop-wallpaper-parallax",
+        "value": "Exponential damping with a 62ms time constant",
+        "purpose": "One virtual camera shifts the foreground more than the distant skyline and sky. The homepage starts with parallax on and remembers changes made with the Parallax switch."
+      },
+      {
         "name": "hero-reveal",
         "value": "480ms ease-out",
         "purpose": "Brightens the environment plate only when reduced motion is off."
       }
     ],
     "breakpoints": [
+      {
+        "name": "stack-desktop",
+        "value": "49rem"
+      },
+      {
+        "name": "compact-taskbar",
+        "value": "24rem"
+      },
       {
         "name": "stack-chapter",
         "value": "880px"
@@ -46,6 +74,30 @@
     ]
   },
   "components": [
+    {
+      "name": "Desktop system panel",
+      "kind": "nav",
+      "refersTo": "desktop-system-panel",
+      "description": "Linux panel with a shell prompt, current-page marker, and RSS link.",
+      "html": "<nav class=\"ds-system-panel\" aria-label=\"Desktop navigation\"><span class=\"ds-terminal-mark\" aria-hidden=\"true\">&gt;_</span><a href=\"/\" aria-current=\"page\">Home</a><a href=\"/blog/\">Blog</a><a class=\"ds-rss\" href=\"/rss.xml\">RSS</a></nav>",
+      "css": ".ds-system-panel{display:flex;align-items:center;gap:.65rem;min-height:2.75rem;padding:.25rem .8rem;border-bottom:1px solid #6b5148;background:#140c0d;color:#c3aaa0;font:.8rem/1.3 SFMono-Regular,Consolas,Liberation Mono,monospace} .ds-terminal-mark{color:#f58f7f;font:bold 1rem/1.3 SFMono-Regular,Consolas,Liberation Mono,monospace} .ds-system-panel a{display:inline-flex;align-items:center;min-height:2.25rem;padding-inline:.75rem;color:inherit;text-decoration:none} .ds-system-panel a:is(:hover,[aria-current]){background:#321619;color:#f2e5d7} .ds-system-panel [aria-current]{box-shadow:inset 0 -2px #b85157} .ds-system-panel a:focus-visible{outline:2px solid #ffd0bb;outline-offset:3px} .ds-rss{margin-left:auto}"
+    },
+    {
+      "name": "Desktop shortcut arc",
+      "kind": "nav",
+      "refersTo": "desktop-shortcut",
+      "description": "Three illustrated shortcuts start in an arc and move between invisible grid slots.",
+      "html": "<nav class=\"ds-shortcuts\" aria-label=\"Desktop shortcuts\"><a href=\"#about\" data-folder=\"about\" style=\"--slot-column:3;--slot-row:3\"><img src=\"/src/assets/desktop/about-me-icon.webp\" width=\"168\" height=\"168\" alt=\"\"><span>About Me</span></a><a href=\"#posts\" data-folder=\"posts\" style=\"--slot-column:5;--slot-row:2\"><img src=\"/src/assets/desktop/blog-posts-icon.webp\" width=\"168\" height=\"168\" alt=\"\"><span>Blog Posts</span></a><a href=\"/play/doom/\" data-folder=\"doom\" style=\"--slot-column:7;--slot-row:3\"><img src=\"/src/assets/desktop/doom-icon.webp\" width=\"168\" height=\"168\" alt=\"\"><span>DOOM</span></a></nav>",
+      "css": ".ds-shortcuts{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));min-height:24rem} .ds-shortcuts a{display:grid;place-items:center;align-content:center;grid-column:var(--slot-column);grid-row:var(--slot-row);justify-self:center;align-self:center;gap:.4rem;width:min(100%,7.5rem);min-height:4.5rem;padding:.2rem 0;border:1px solid transparent;color:#f2e5d7;font:600 .82rem/1.15 SFMono-Regular,Consolas,Liberation Mono,monospace;text-align:center;text-decoration:none;text-shadow:0 2px 4px #070305,0 0 12px #070305} .ds-shortcuts a:is(:hover,:focus-visible){border-color:#92695e;background:#211315cc} .ds-shortcuts a:focus-visible{outline:2px solid #ffd0bb;outline-offset:3px} .ds-shortcuts img{width:min(82%,4.9rem);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 .35rem .45rem #070305)} @media(width <= 49rem){.ds-shortcuts{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));min-height:20rem}.ds-shortcuts a{font-size:clamp(.68rem,2.55vw,.82rem)}.ds-shortcuts [data-folder=about]{grid-column:1}.ds-shortcuts [data-folder=posts]{grid-column:3}.ds-shortcuts [data-folder=doom]{grid-column:5}}"
+    },
+    {
+      "name": "Active desktop window",
+      "kind": "custom",
+      "refersTo": "desktop-window",
+      "description": "Active window with carved pewter trim, a bat-wing crest, and round burgundy controls.",
+      "html": "<section class=\"ds-desktop-window\" aria-label=\"About Me\"><header class=\"ds-window-title\"><span>About Me</span><span class=\"ds-window-controls\"><button type=\"button\" aria-label=\"Minimize About Me\"></button><button type=\"button\" aria-label=\"Close About Me\"></button></span></header><p>I build things for the web and write about how they work.</p></section>",
+      "css": ".ds-desktop-window{--rail:clamp(.82rem,2.3vw,1.4rem);--crest:clamp(2.1rem,4.2vw,3rem);--sill:clamp(1.05rem,2.5vw,1.65rem);position:relative;isolation:isolate;padding:0 var(--rail) var(--sill);background:linear-gradient(#170e0f,#170e0f) center/calc(100% - var(--rail)) calc(100% - var(--sill)) no-repeat;color:#f2e5d7} .ds-desktop-window::before{position:absolute;z-index:1;inset:0;border-style:solid;border-color:transparent;border-width:var(--crest) calc(var(--rail)*2.7) var(--sill) calc(var(--rail)*4.9);border-image:url('/src/assets/desktop/victorian-window-frame.webp') 82 115 77 208 stretch;pointer-events:none;filter:drop-shadow(0 7px 6px #070305e6);content:''} .ds-window-title{position:relative;display:flex;align-items:center;padding:calc(var(--crest) + .32rem) .8rem .4rem;border-bottom:1px solid #5a3b35;background:linear-gradient(to bottom,transparent var(--crest),#321619 var(--crest));color:#eedace;font:600 1rem/1.2 Georgia,serif} .ds-window-controls{position:absolute;z-index:3;top:calc(var(--crest)/2);right:.15rem;display:flex;gap:.38rem;transform:translateY(-50%)} .ds-window-controls button{position:relative;width:2rem;height:2rem;border:1px solid #be9d98;border-radius:50%;background:radial-gradient(ellipse at 50% 27%,#63343b,#2d131b 47%,#10090e 77%);color:#fff1e4;box-shadow:inset 0 0 0 2px #170b11,inset 0 1px 0 3px #77575b,0 2px 4px #080406} .ds-window-controls button:hover{background:radial-gradient(ellipse at 50% 27%,#a1535b,#4d1d27 47%,#14090e 77%);border-color:#f2c9b8} .ds-window-controls button:focus-visible{outline:2px solid #ffd0bb;outline-offset:1px} .ds-window-controls button::before,.ds-window-controls button:last-child::after{position:absolute;top:calc(50% - 1px);left:calc(50% - 5px);width:10px;height:2px;border-radius:1px;background:currentColor;content:''} .ds-window-controls button:last-child::before{transform:rotate(45deg)} .ds-window-controls button:last-child::after{transform:rotate(-45deg)} .ds-desktop-window p{margin:0;padding:1.15rem;color:#c3aaa0;font:400 1rem/1.55 IBM Plex Sans,sans-serif} @media(pointer:coarse){.ds-window-controls{top:max(1.45rem,var(--crest)/2)}.ds-window-controls button{width:2.75rem;height:2.75rem}}"
+    },
     {
       "name": "Explore the engine",
       "kind": "button",
@@ -87,7 +139,6 @@
     }
   ],
   "narrative": {
-    "northStar": "An infernal field terminal",
-    "overview": "A pixel-art basin gives way to a continuous chapter rail, charcoal reading surfaces, and working instruments. The game uses a widescreen DOS-style presentation with a separate gray stone status bar.\n\nThis system applies to *The Math Behind DOOM*, its diagrams, and its playable renderer. The blog theme outside the article is independent."
+    "overview": "The homepage is a Linux desktop in a Gothic observatory. Carved charcoal masonry and crimson ruins frame the centered ivory wordmark and an arc of illustrated shortcuts.\n\nThe article takes its cues from an infernal field terminal. A pixel-art basin gives way to a continuous chapter rail, charcoal reading surfaces, and working instruments. The game uses a widescreen DOS-style presentation with a separate gray stone status bar."
   }
 }
