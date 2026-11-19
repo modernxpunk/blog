@@ -6,6 +6,7 @@ related_targets:
   [
     'src/components/desktop-window.astro',
     'src/components/desktop-parallax.astro',
+    'src/desktop/windows.ts',
     'src/desktop/icon-slots.ts',
   ]
 ---
@@ -16,22 +17,27 @@ Visitor mode is Experience. This brief applies to the homepage.
 
 ## Direction contract
 
-**Thesis.** A Linux desktop dressed as a Gothic observatory frames an arc of carved pewter shortcuts.
+**Thesis.** A Windows-like workstation in a midnight cathedral, built around a rose window that illuminates the right side of the desktop.
 
-**Own-world.** Charcoal masonry, oxidized metal, ivory blackletter, restrained terminal typography, and intense crimson light. A carved arch frames the scene.
+**Own-world.** Ink-indigo and violet stone, warm ivory type, amber stained glass, and blackened-silver tracery. Recessed rails and amber activity indicators carry the same materials into the chrome.
 
-**Story.** The wallpaper follows the pointer as visitors open the author’s files, browse the blog, launch DOOM, or arrange the shortcuts.
+**Story.** About Me and Blog Posts open by default. Start and the movable shortcuts launch all three windows, including DOOM. Open and minimized windows have taskbar buttons, and RSS sits at the right of the taskbar.
 
-**First viewport.** The Linux panel sits overhead. ModernPunk and a short author line center above About Me, Blog Posts, and DOOM. The Blog Posts ledger sits one row above the other shortcuts, including on phones.
+**First viewport.** A shallow arc of shortcuts sits above two open windows. The cathedral and its glowing rose window fill the background. On phones, the shortcuts and windows stack while the taskbar stays at the bottom.
 
-**Form.** An invisible 9 × 5 desktop grid becomes 5 × 4 at 49rem and below. A dashed outline reveals the target slot during dragging. Windows retain keyboard movement, taskbar restoration, and reduced-motion transitions.
+**Form.** Midnight cathedral workstation, selected by the user. The 70e28160 seed informs layered depth, clearly indexed destinations, and active window indicators. The code-led implementation uses the original cathedral frame and new wallpaper artwork.
 
 **Finish.** unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
-## Implemented surface
+## Implementation
 
-- The Linux panel links to Home, Blog, and RSS. All three windows start closed. The taskbar lists open and minimized windows and restores a minimized window when selected.
-- Drag a shortcut or use Shift + arrow keys to move into a free slot or swap with an occupied one. Desktop and phone layouts save separately. [About Me artwork](../../src/assets/desktop/about-me-icon.webp.json) · [Blog Posts artwork](../../src/assets/desktop/blog-posts-icon.webp.json) · [DOOM artwork](../../src/assets/desktop/doom-icon.webp.json)
-- DOOM loads in a window on first launch and pauses when minimized or closed. With JavaScript unavailable, the DOOM shortcut opens the game page and the folder shortcuts jump to native disclosures.
-- About Me, Blog Posts, and DOOM share a Victorian Gothic frame with a bat-wing crest, pewter scrollwork, and burgundy controls. The frame artwork is sliced so the corners retain their shape as the window changes size. The original image was generated with ImageGen using the supplied screenshot as visual inspiration. [Window frame provenance](../../src/assets/desktop/victorian-window-frame.webp.json)
-- The wallpaper’s sky, ruins, and foreground arch are separate sprites. Moving the pointer or swiping across the background pans the arch farther than the ruins and sky. Parallax starts on, including with system reduced motion. The switch remembers the visitor’s choice for this homepage. The original wallpaper covers loading and asset errors. [Gothic wallpaper provenance](../../src/assets/desktop/gothic-arch.webp.json)
+- Start launches About Me, Blog Posts, and DOOM. Esc dismisses the menu. Active and minimized windows get taskbar buttons. Windows opened from Start return focus there on close.
+- Shortcuts start in an arc and snap to grid slots when dragged or moved with Shift + arrow keys. Saved positions use the existing desktop and mobile grids. [Shortcut artwork](../../src/assets/desktop/cathedral-about.webp.json) · [Ledger](../../src/assets/desktop/cathedral-ledger.webp.json) · [DOOM monitor](../../src/assets/desktop/cathedral-doom.webp.json)
+- The wallpaper separates the sky, mountains, mist, rear towers, flying buttresses, rose-window facade, lower arcade, lake reflections, islets, and near shore. Water and rocks also respond to camera pitch and yaw. Parallax starts on by default. Reduced motion uses a shorter pan and removes the tilt. [Wallpaper artwork](../../src/assets/desktop/midnight-cathedral.webp.json) · [Occlusion artwork](../../src/assets/desktop/midnight-sky.webp.json)
+- The carved frame surrounds the existing About Me, Blog Posts, and DOOM windows. Pointer and keyboard controls remain available. Window, menu, and shortcut hover animation respect reduced motion. [Frame artwork](../../src/assets/desktop/cathedral-window-frame.webp.json)
+
+### Cathedral dock
+
+The left Start tower, the central stone face and the right status plaque use reliefs from the supplied facade. A continuous cornice and sill sit behind two wings of pointed arches. The native controls provide Start, each window icon and RSS. Each bay paints one trailing pier. The app list feeds both wings, and blind bays occupy the remaining space. The same easing curve opens an app bay and closes its neighboring blind bay. Narrow screens retain the face as a compact bust and allow horizontal scrolling within each wing.
+
+[Facade](../../src/components/cathedral-dock.astro) · [Shared SVG carvings](../../src/components/dock-carvings.astro) · [Window bay](../../src/components/dock-bay.astro) · [Artwork source](../../src/assets/desktop/silver-facade.webp.json)

@@ -1,17 +1,20 @@
 ---
 name: ModernPunk Field Notes
-description: A Gothic desktop and a DOOM rendering article with its own battered tech HUD.
+description: A midnight cathedral workstation and a DOOM rendering article with its own battered tech HUD.
 colors:
-  desktop-frame: '#140c0d'
-  desktop-window: '#170e0f'
-  desktop-seam: '#6b5148'
-  desktop-ivory: '#f2e5d7'
-  desktop-muted: '#c3aaa0'
-  desktop-ruby: '#f58f7f'
-  desktop-focus: '#ffd0bb'
-  desktop-active: '#321619'
-  desktop-title: '#eedace'
-  desktop-shortcut-hover: '#211315cc'
+  desktop-window: '#171422'
+  desktop-seam: '#5b506c'
+  desktop-ivory: '#fff0dc'
+  desktop-muted: '#cec2d2'
+  desktop-amber: '#f7be75'
+  desktop-focus: '#ffce83'
+  desktop-glow-core: '#ffd19b'
+  desktop-glow-ruby: '#dc4b30'
+  desktop-title: '#f3e8d9'
+  desktop-title-active: '#35304a'
+  desktop-shortcut-hover: '#211b3399'
+  desktop-taskbar: '#110910'
+  desktop-start-menu: '#191424'
   title-ember: '#ff6854'
   action-red: '#a42730'
   action-red-hover: '#bc353b'
@@ -33,29 +36,29 @@ colors:
   disclosure-steel: '#292223'
 typography:
   desktop-display:
-    fontFamily: 'UnifrakturMaguntia, Georgia, serif'
-    fontSize: 'clamp(3.15rem, 7.5vw, 6rem)'
-    fontWeight: 400
-    lineHeight: 0.98
-    letterSpacing: '-0.035em'
+    fontFamily: 'Cinzel, Georgia, serif'
+    fontSize: 'clamp(1.7rem, 4vw, 3rem)'
+    fontWeight: 500
+    lineHeight: 1.1
   desktop-body:
     fontFamily: 'IBM Plex Sans, sans-serif'
-    fontSize: 'clamp(1rem, 1.42vw, 1.15rem)'
+    fontSize: 'clamp(1rem, 1.42vw, 1.2rem)'
     lineHeight: 1.55
   desktop-label:
-    fontFamily: 'SFMono-Regular, Consolas, Liberation Mono, monospace'
-    fontSize: '0.8rem'
+    fontFamily: 'IBM Plex Sans, sans-serif'
+    fontSize: '0.82rem'
+    fontWeight: 500
     lineHeight: 1.3
   desktop-shortcut:
-    fontFamily: 'SFMono-Regular, Consolas, Liberation Mono, monospace'
-    fontSize: '0.82rem'
+    fontFamily: 'IBM Plex Sans, sans-serif'
+    fontSize: '0.84rem'
     fontWeight: 600
     lineHeight: 1.15
   desktop-window-title:
-    fontFamily: 'Georgia, serif'
-    fontSize: '1rem'
+    fontFamily: 'IBM Plex Sans, system-ui, sans-serif'
+    fontSize: '0.93rem'
     fontWeight: 600
-    lineHeight: 1.2
+    lineHeight: 1.25
   display:
     fontFamily: 'Barlow Condensed, Arial Narrow, sans-serif'
     fontSize: 'clamp(6rem, 13.3vw, 12.9rem)'
@@ -84,19 +87,22 @@ typography:
     letterSpacing: '0.055em'
 spacing:
   desktop-gutter: 'clamp(0.5rem, 3vw, 3rem)'
+  desktop-taskbar-height: 'clamp(6rem, 9.85vw, 13.375rem)'
+  desktop-taskbar-height-mobile: '6rem'
   gutter: 'clamp(1rem, 3.5vw, 3.5rem)'
   chapter-gap: 'clamp(1.5rem, 4.5vw, 4.8rem)'
   chapter-inset: 'clamp(3rem, 6vw, 6.25rem)'
   lab-inset: 'clamp(0.5rem, 1.2vw, 0.85rem)'
 components:
-  desktop-system-panel:
-    backgroundColor: '{colors.desktop-frame}'
-    textColor: '{colors.desktop-muted}'
-    typography: '{typography.desktop-label}'
-  desktop-current-link:
-    backgroundColor: '{colors.desktop-active}'
+  desktop-taskbar:
+    backgroundColor: '{colors.desktop-taskbar}'
     textColor: '{colors.desktop-ivory}'
     typography: '{typography.desktop-label}'
+    height: '{spacing.desktop-taskbar-height}'
+  desktop-start-menu:
+    backgroundColor: '{colors.desktop-start-menu}'
+    textColor: '{colors.desktop-ivory}'
+    padding: '0.45rem'
   desktop-shortcut:
     textColor: '{colors.desktop-ivory}'
     typography: '{typography.desktop-shortcut}'
@@ -106,7 +112,7 @@ components:
     backgroundColor: '{colors.desktop-window}'
     textColor: '{colors.desktop-ivory}'
   desktop-window-title:
-    backgroundColor: '{colors.desktop-active}'
+    backgroundColor: '{colors.desktop-title-active}'
     textColor: '{colors.desktop-title}'
     typography: '{typography.desktop-window-title}'
   hero-primary:
@@ -142,9 +148,9 @@ components:
 
 ## Overview
 
-### Gothic desktop
+### Midnight cathedral desktop
 
-The homepage is a Linux desktop in a Gothic observatory. Carved charcoal masonry and crimson ruins frame the centered ivory wordmark and an arc of illustrated shortcuts. See the [ModernPunk desktop brief](.impeccable/surfaces/src-pages-index-astro.md).
+The homepage is a Windows-like workstation in a midnight cathedral. Illustrated shortcuts sit in violet shadow beside an amber rose window. See the [ModernPunk desktop brief](.impeccable/surfaces/src-pages-index-astro.md).
 
 ### The Math Behind DOOM
 
@@ -154,10 +160,10 @@ The article tokens apply to its diagrams and playable renderer as well. The blog
 
 ## Colors
 
-### Gothic desktop
+### Midnight cathedral desktop
 
-- **Ivory and muted stone** carry titles, instructions, and metadata. The ruby accent marks the shell prompt and small action details. Pale peach rings identify keyboard focus.
-- **Charcoal and oxblood** ground the workspace, window interiors, and round controls. Dark pewter highlights define the shortcut artwork and window ornaments. Crimson accents link the ruins and the illustrated DOOM screen.
+- **Ink indigo and violet** ground the workspace, taskbar, and window interiors. Brighter violet separates the active title rail from inactive windows.
+- **Warm ivory and muted lilac** carry text. Amber highlights the active task. Pale amber outlines indicate keyboard focus. Blackened silver and garnet belong to the frame artwork.
 
 ### The Math Behind DOOM
 
@@ -167,9 +173,9 @@ The article tokens apply to its diagrams and playable renderer as well. The blog
 
 ## Typography
 
-### Gothic desktop
+### Midnight cathedral desktop
 
-Use UnifrakturMaguntia for the author mark and the About Me heading. IBM Plex Sans carries the author line and window prose. Georgia titles sit beneath the ornamental window rail. Small monospace labels identify navigation, shortcuts, and the Parallax control.
+Use Cinzel for the About Me heading, Start button, and Start menu title. IBM Plex Sans handles controls, labels, and body text. The taskbar session path uses small monospace type.
 
 ### The Math Behind DOOM
 
@@ -177,9 +183,9 @@ Set the title and chapter headings in uppercase Barlow Condensed (800). Use inhe
 
 ## Layout
 
-### Gothic desktop
+### Midnight cathedral desktop
 
-The system panel and sticky taskbar span the workspace. The centered author mark sits above an invisible 9 × 5 grid. About Me and DOOM flank the Blog Posts icon one row lower in the initial arc. At 49rem and below, the grid uses 5 × 4 slots. Open windows sit above the wallpaper on wide screens and join the document flow on narrow screens.
+The desktop opens with a shallow arc of shortcuts above the About Me and Blog Posts windows. The two windows sit side by side on wide screens. At 49rem and below, the wallpaper crops toward the rose window, the invisible 14 × 8 grid becomes 6 × 4, and the shortcuts and windows stack in the page. The sticky taskbar holds Start, window tasks, and RSS.
 
 ### The Math Behind DOOM
 
@@ -187,9 +193,9 @@ The hero and chapter content share a 100rem maximum width and fluid gutters. On 
 
 ## Elevation & Depth
 
-### Gothic desktop
+### Midnight cathedral desktop
 
-The wallpaper’s sky, ruined skyline, and carved foreground are separate images. They shift at different rates when the pointer moves or a visitor swipes the background. Parallax starts on, including when the operating system requests reduced motion. The switch in the system panel remembers the visitor’s choice. Shortcut artwork casts soft shadows on the background. The window frame casts a deeper shadow, and the active window has brighter metal and an oxblood title strip.
+The cathedral wallpaper uses ten depth layers. The sky moves the least. The towers, buttresses, rose-window facade, and arcade shift in small increments to keep the stonework connected. The reflected light, islets, and shoreline share a subtle perspective change as the camera tilts. Parallax starts on by default. The system reduced motion preference uses a shorter pan and removes the tilt. The shortcut art casts a soft shadow. Active windows deepen the frame shadow and brighten the title rail.
 
 ### The Math Behind DOOM
 
@@ -197,9 +203,9 @@ Light top edges and dark bottom edges give controls their stamped-metal profile.
 
 ## Shapes
 
-### Gothic desktop
+### Midnight cathedral desktop
 
-Use square system panels. Windows have sculpted bat-wing and scrollwork corners around a rectangular opening, with round burgundy controls set into the top rail. The shortcuts use sculpted pewter silhouettes with oxblood details and transparent edges.
+Use straight rails and compact beveled controls. Window frames contrast a rectangular opening with cathedral tracery, gargoyles, and carved corner finials. The shortcut silhouettes use blackened metal and amber glass.
 
 ### The Math Behind DOOM
 
@@ -207,10 +213,10 @@ Use square edges, one-pixel seams, and rectangular readout cells. Separate adjac
 
 ## Components
 
-### Gothic desktop
+### Midnight cathedral desktop
 
-- **System panel and taskbar** use the same small monospace labels. A warm inset underline marks the current navigation link. Open windows have taskbar buttons, and a dashed border marks a minimized window.
-- **Desktop shortcuts** pair illustrated icons with visible labels. Drag an icon or use Shift + arrow keys to move it into a free slot or swap with another icon. A dashed outline marks the potential drop slot while dragging. The desktop and mobile layouts save separately.
+- **Taskbar** spans the desktop in oxidized silver. A pointed Start portal and a matching status tower frame a central stone face, roses, and thorn tracery. The sill and cornice run continuously behind the two wings. Each window opens an enamel arch, taking space from the neighboring blind arches. A minimized window keeps its arch. Narrow screens use a compact bust and independently scrollable wings. Reduced motion applies the new layout immediately.
+- **Desktop shortcuts** pair illustrated icons with labels. Drag or use Shift + arrow keys to move a shortcut to a free slot or swap it with another icon. A dashed outline marks the target slot, and desktop and mobile positions save separately.
 - **Desktop window** uses the same titlebar pattern for About Me, Blog Posts, and DOOM. The titlebar supports pointer and arrow-key movement on wide screens. Close returns focus to the launcher, and minimize puts focus on the corresponding taskbar button. Window transitions are skipped when reduced motion is requested.
 
 ### The Math Behind DOOM

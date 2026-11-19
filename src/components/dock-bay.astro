@@ -1,0 +1,48 @@
+---
+interface Props {
+  app?: { id: string; name: string; icon: ImageMetadata };
+  open?: boolean;
+}
+const { app, open = true } = Astro.props;
+---
+
+<div
+  class="dock-bay"
+  data-blind={!app || undefined}
+  data-folded={!open || undefined}
+  aria-hidden={!app || !open ? 'true' : undefined}
+>
+  <svg
+    class="vault"
+    aria-hidden="true"
+    focusable="false"
+    viewBox={app ? '0 0 90 123' : '0 0 100 100'}
+    preserveAspectRatio="none"
+  >
+    <use class="rib" href={app ? '#dock-app-vault' : '#dock-vault'} width="100%" height="100%" />
+    {!app && <use class="foil" href="#dock-quatrefoil" width="100%" height="100%" />}
+    {app && (
+      <use
+        class="inlay"
+        href="#dock-recess"
+        fill="url(#dock-lamplight)"
+        stroke="url(#dock-ruby)"
+        stroke-width=".8"
+        vector-effect="non-scaling-stroke"
+      />
+    )}
+  </svg>
+  {app && (
+    <button
+      type="button"
+      data-window-task={app.id}
+      aria-controls={app.id}
+      aria-label={app.name}
+      aria-pressed="false"
+      title={app.name}
+      inert={!open}
+    >
+      <img src={app.icon.src} width={app.icon.width} height={app.icon.height} alt="" />
+    </button>
+  )}
+</div>

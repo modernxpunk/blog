@@ -19,6 +19,7 @@ import {
   makeWorld,
   portalCeiling,
   portalFloor,
+  sideOf,
   type Camera,
   type Point,
   type Sprite,
@@ -199,6 +200,7 @@ export class Simulation {
     { x: 13.2, y: 16.1, health: 3 },
   ];
   secrets = new Set<number>();
+  private readonly totalItems: number;
   private mechanisms: Mechanism[];
   private openDoors = new Set<number>();
   private shotCooldown = 0;
@@ -241,6 +243,7 @@ export class Simulation {
     this.items = itemLayout
       .filter(([, x, y]) => this.world.sectorAt(x, y))
       .map(([kind, x, y]) => ({ kind, x, y, taken: false }));
+    this.totalItems = this.items.length;
     if (!this.intro && this.doorKey !== 'blue') {
       const key = this.items.find(
         (item) => item.kind === (this.doorKey === 'red' ? 'skull-red' : 'key-yellow'),
@@ -315,8 +318,9 @@ export class Simulation {
     return {
       kills: this.drones.length - this.remaining,
       totalKills: this.drones.length,
-      items: this.items.filter((item) => item.taken).length,
-      totalItems: this.items.length,
+      // Saves keep map pickups first and append enemy drops as they occur.
+      items: this.items.slice(0, this.totalItems).filter((item) => item.taken).length,
+      totalItems: this.totalItems,
       secrets: this.secrets.size,
       totalSecrets: this.world.sectors[9] ? 1 : 0,
       time: Math.floor(this.elapsed),
@@ -546,9 +550,7 @@ export class Simulation {
       return false;
     for (const wall of this.world.walls) {
       if (distanceToWall(actor, wall, x, y) >= radius) continue;
-      const floor = portalFloor(wall);
-      const ceiling = portalCeiling(wall, this.doorProgress(wall));
-      if (wall.opening || floor - feet > stepHeight || ceiling - Math.max(feet, floor) < height) {
+      if (!this.canCross(wall, feet, height)) {
         if (distanceToWall(actor, wall, x, y) <= distanceToWall(actor, wall)) return false;
       }
     }
@@ -582,6 +584,24 @@ export class Simulation {
 
   private doorProgress(wall: Wall) {
     return wall.door === undefined ? 1 : (this.doors.get(wall.door) ?? 0);
+  }
+
+  private canCross(wall: Wall, feet: number, height: number) {
+    const floor = portalFloor(wall);
+    return (
+      !wall.opening &&
+      floor - feet <= stepHeight &&
+      portalCeiling(wall, this.doorProgress(wall)) - Math.max(feet, floor) >= height
+    );
+  }
+
+  private canWalkToPlayer(enemy: Enemy, height: number) {
+    for (const wall of this.world.walls) {
+      if (intersectionFraction(enemy, this.camera, wall) === undefined) continue;
+      const from = sideOf(wall, enemy) >= 0 ? wall.front : wall.back;
+      if (!from || !this.canCross(wall, from.floor, height)) return false;
+    }
+    return true;
   }
 
   trace(start: Point, end: Point, startZ: number, endZ = startZ, radius = 0) {
@@ -741,11 +761,10 @@ export class Simulation {
       const id = this.queue[index];
       for (const wall of this.world.walls) {
         const other = wall.front?.id === id ? wall.back : wall.back?.id === id ? wall.front : null;
-        if (!other || wall.opening || this.path[other.id] !== undefined) continue;
-        const floor = portalFloor(wall);
         if (
-          floor - this.world.sectors[id].floor > stepHeight ||
-          portalCeiling(wall, this.doorProgress(wall)) - floor < height
+          !other ||
+          this.path[other.id] !== undefined ||
+          !this.canCross(wall, this.world.sectors[id].floor, height)
         )
           continue;
         const first = this.path[id] ?? wall;
@@ -787,12 +806,13 @@ export class Simulation {
       if (!sees || (distance > 2 && Math.cos(bearing - enemy.angle) < 0)) return;
       this.wake(enemy);
     }
+    const directPath = sees && this.canWalkToPlayer(enemy, rule.height);
     if (enemy.state === 'melee' || enemy.state === 'ranged') {
       if (enemy.phase < 0.38) {
         if (enemy.phase >= 0.18 && enemy.phase < 0.18 + dt && sees) {
           this.sound('enemy-attack', enemy);
           if (enemy.state === 'melee') {
-            if (distance < 0.96) this.hurtPlayer(rule.damage);
+            if (directPath && distance < 0.96) this.hurtPlayer(rule.damage);
           } else if (rule.attack === 'hitscan') {
             this.hurtPlayer(rule.damage);
           } else {
@@ -814,12 +834,13 @@ export class Simulation {
       }
     }
     enemy.angle = bearing;
+    const inMeleeRange = directPath && distance < 0.82;
     if (
       sees &&
       enemy.cooldown === 0 &&
-      (distance < 0.82 || (rule.attack !== 'melee' && distance < 2.65))
+      (inMeleeRange || (rule.attack !== 'melee' && distance < 2.65))
     ) {
-      enemy.state = distance < 0.82 && rule.attack !== 'hitscan' ? 'melee' : 'ranged';
+      enemy.state = inMeleeRange && rule.attack !== 'hitscan' ? 'melee' : 'ranged';
       enemy.phase = 0;
       const easierOpeningMap = this.intro && this.difficulty <= 2;
       enemy.cooldown = this.difficulty >= 4 ? 0.7 : easierOpeningMap ? 1.3 : 1.05;
@@ -827,8 +848,8 @@ export class Simulation {
     }
     if (enemy.state !== 'chase') enemy.phase = 0;
     enemy.state = 'chase';
-    if (distance <= 0.55) return;
-    const portal = !sees ? this.route(enemy, rule.height) : undefined;
+    if (directPath && distance <= 0.55) return;
+    const portal = directPath ? undefined : this.route(enemy, rule.height);
     if (portal) {
       enemy.angle = Math.atan2(
         (portal.a.y + portal.b.y) / 2 - enemy.y,

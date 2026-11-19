@@ -28,22 +28,38 @@ export function mountIconSlots(shortcuts: HTMLElement) {
     element.style.setProperty('--slot-row', String(Math.floor(slot / columns) + 1));
   }
 
+  function readSlots(columns: number, rows: number): number[] | undefined {
+    const saved: unknown = JSON.parse(
+      localStorage.getItem(`${slotKey}-${columns}x${rows}`) ?? 'null',
+    );
+    if (
+      Array.isArray(saved) &&
+      saved.length === icons.length &&
+      new Set(saved).size === icons.length &&
+      saved.every(
+        (slot) =>
+          typeof slot === 'number' && Number.isInteger(slot) && slot >= 0 && slot < columns * rows,
+      )
+    ) {
+      return saved;
+    }
+  }
+
   function readLayout(defaults: number[]) {
     try {
-      const saved: unknown = JSON.parse(localStorage.getItem(layoutKey) ?? 'null');
-      if (
-        Array.isArray(saved) &&
-        saved.length === icons.length &&
-        new Set(saved).size === icons.length &&
-        saved.every(
-          (slot) =>
-            typeof slot === 'number' &&
-            Number.isInteger(slot) &&
-            slot >= 0 &&
-            slot < columns * rows,
-        )
-      ) {
-        return saved as number[];
+      const saved = readSlots(columns, rows);
+      if (saved) return saved;
+
+      const [oldColumns, oldRows] = columns > 9 ? [9, 5] : [5, 4];
+      const oldSlots = readSlots(oldColumns, oldRows);
+      if (oldSlots) {
+        return oldSlots.map((slot) => {
+          const oldColumn = slot % oldColumns;
+          const oldRow = Math.floor(slot / oldColumns);
+          const column = Math.floor(((oldColumn + 0.5) / oldColumns) * columns);
+          const row = Math.floor(((oldRow + 0.5) / oldRows) * rows);
+          return row * columns + column;
+        });
       }
 
       const order: unknown = JSON.parse(localStorage.getItem(legacyOrderKey) ?? 'null');

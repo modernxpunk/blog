@@ -1,0 +1,10 @@
+{
+  "source": "User-provided Gothic taskbar reference, codex-clipboard-7c1a595a-c7bc-43fd-8b52-c25d5f043789.png",
+  "processing": "Isolated the empty arcade and one illuminated niche with transparent silhouette masks. Removed the illustrated controls, lettering and example app icon. The populated and empty bays share a sill and meet on a pier axis.",
+  "regions": {
+    "emptyArcade": [0, 0, 2172, 214],
+    "applicationNiche": [0, 214, 90, 123],
+    "enamelLight": [90, 214, 36, 41],
+    "applicationVine": [130, 252, 195, 85]
+  }
+}

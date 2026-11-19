@@ -3,6 +3,7 @@ const paths = [
   '/',
   '/blog/',
   '/blog/the-math-behind-doom/',
+  '/play/doom/',
   '/rss.xml',
   '/robots.txt',
   '/sitemap-index.xml',

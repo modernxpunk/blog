@@ -64,7 +64,9 @@ Extend a wall segment into a line. Every point now falls on one side, on the lin
 
 When a segment crosses the partition, split it at the intersection and send each piece to its own half. Apply the same rule recursively. The resulting binary space partition, or **BSP**, stores the decisions once so the camera can reuse them every frame.
 
-Walk the tree from the root. The camera’s side determines which child to visit first. Visit the near child, handle the dividing geometry, then consider the far child. This is a spatial ordering, so it works without sorting every wall by its midpoint each frame. DOOM’s map tools prebuilt BSP nodes with subsector leaves. During rendering, the engine checks the far child’s bounding box against the current view and already covered screen ranges.
+The demo walks the tree from the root. At each split, it visits the child on the camera’s side first, processes the wall segments stored at the split, then considers the far child. The tree orders the walls without sorting their midpoints each frame.
+
+The original DOOM also visits the near child first. Its map tools store the wall segments in the leaves, called **subsectors**. The renderer submits those segments when it reaches a leaf. Before visiting a far child, it checks that child’s bounding box against the current view and already covered screen ranges. [DOOM’s BSP traversal](https://github.com/id-Software/DOOM/blob/master/linuxdoom-1.10/r_bsp.c#L500-L541)
 
 Step through the tree and then move across a partition. The tree stays the same while the visiting order changes. The highlight connects each step to its real partition in the plan.
 

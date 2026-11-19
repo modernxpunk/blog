@@ -89,6 +89,7 @@ test('every campaign variant places the matching key before its gate and routes 
       const game = new Simulation({ episode, map });
       game.drones.forEach(({ kind }) => roster.add(kind));
       layouts.add(game.world.walls.map(({ a, b }) => `${a.x},${a.y},${b.x},${b.y}`).join(';'));
+      expect(game.world.sectorAt(11.5, 15.5)?.id, `E${episode}M${map} crusher`).toBe(8);
       if (episode === 1 && map === 1) continue;
       position(game, 16.5, 12.3);
       game.useDoor();
@@ -131,6 +132,7 @@ test('placed pickups grant the full arsenal, backpack, armor, health, keys and t
     tick(game, 24);
     expect(item.taken, item.kind).toBe(true);
   }
+  expect(game.stats.items).toBe(game.stats.totalItems);
   expect([...game.weapons].sort()).toEqual([...weaponTypes].sort());
   expect(game.armor).toBe(200);
   expect(game.health).toBe(200);
@@ -172,7 +174,12 @@ test('a window sill blocks nearby pickups', () => {
 });
 
 test('a pressed crusher switch moves the ceiling, kills the player and freezes the level', () => {
-  const game = new Simulation();
+  const game = new Simulation({ map: 3 });
+  // Version 1 saves identify explored walls by their IDs.
+  expect(game.world.walls[152]).toMatchObject({
+    a: { x: 16.4, y: 7.2 },
+    b: { x: 18.7, y: 8.7 },
+  });
   position(game, 12.35, 15.5);
   game.useDoor();
   expect(game.message).toBe('Crusher activated');

@@ -1,0 +1,324 @@
+.taskbar {
+  --start-width: calc(var(--taskbar-height) * 166 / 214);
+  --status-width: calc(var(--taskbar-height) * 250 / 214);
+  --bay-width: max(46px, calc(var(--taskbar-height) * 90 / 214));
+  --vault-height: calc(var(--taskbar-height) * 100 / 214);
+  --dock-motion: 420ms cubic-bezier(0.36, 0, 0.24, 1);
+  position: sticky;
+  z-index: 4;
+  bottom: 0;
+  isolation: isolate;
+  display: grid;
+  /* The keystone straddles the centerline. All live windows occupy the span to its left. */
+  grid-template-columns:
+    var(--start-width) minmax(0, 1fr) calc(var(--taskbar-height) * 620 / 214)
+    minmax(0, calc(50% - var(--taskbar-height) * 560 / 214))
+    var(--status-width);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: end;
+  flex: none;
+  height: var(--taskbar-height);
+  color: #f5dfd3;
+  background: linear-gradient(0deg, #120a15ba, transparent 85%);
+}
+.taskbar-status,
+.start-button {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.portal-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.start-button {
+  padding: 0;
+  border: 0;
+  color: #ffecd7;
+  background: transparent;
+  cursor: pointer;
+  font: 550 clamp(0.82rem, calc(var(--taskbar-height) * 0.124), 1.55rem) / 1 var(--desktop-display);
+  text-shadow: 0 1px 2px #180810;
+}
+.start-button span {
+  position: absolute;
+  bottom: 25%;
+  left: 59.6%;
+  translate: -50% 50%;
+  transition: color 150ms;
+}
+.start-button:is(:hover, :focus-visible) span,
+.taskbar:has(.start-menu:popover-open) .start-button span {
+  color: #fff8e5;
+  text-shadow: 0 0 7px #ff9562;
+}
+.window-tasks {
+  min-width: 0;
+}
+.dock-wing {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-padding-inline: 2px;
+}
+.wing-track {
+  position: relative;
+  display: flex;
+  align-items: end;
+  min-width: 100%;
+  width: max-content;
+  height: var(--taskbar-height);
+  overflow: clip;
+}
+.dock-vine {
+  flex: 0 0 calc(var(--taskbar-height) * 203 / 214);
+  height: 100%;
+  pointer-events: none;
+}
+.dock-vine:not(:has(~ [data-blind]:not([data-folded]))) {
+  flex-grow: 1;
+}
+.app-vine,
+.wing-track:has(> .dock-bay:not([data-blind], [data-folded])) .empty-vine {
+  display: none;
+}
+.wing-track:has(> .dock-bay:not([data-blind], [data-folded])) .app-vine {
+  display: inline;
+}
+.dock-crest,
+.east-arcade {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.status-plate {
+  position: absolute;
+  right: calc(var(--taskbar-height) * 0.25);
+  bottom: 0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2.5fr 1fr;
+  justify-items: center;
+  width: calc(var(--taskbar-height) * 0.91);
+  height: max(44px, calc(var(--taskbar-height) * 0.345));
+  font:
+    500 clamp(0.67rem, 0.87vw, 0.94rem) / 1 Georgia,
+    serif;
+}
+.status-plate > * {
+  padding-top: max(0px, calc(44px - var(--taskbar-height) * 0.345));
+}
+.taskbar-status .rss {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+.taskbar-status .rss:hover {
+  color: #ffc3aa;
+}
+.taskbar :is(button, a):focus-visible {
+  outline: 2px solid var(--desktop-focus);
+  outline-offset: -3px;
+}
+.start-menu {
+  position: fixed;
+  inset: auto auto calc(var(--taskbar-height) + 1rem) clamp(0.5rem, 2.25vw, 2rem);
+  width: min(18rem, calc(100vw - 1rem));
+  max-height: calc(100svh - var(--taskbar-height) - 1.5rem);
+  margin: 0;
+  padding: 0.45rem;
+  border: solid transparent;
+  border-width: 3.4rem 1.8rem 1.8rem;
+  border-image: var(--start-menu-art) 190 145 115 145 stretch;
+  background: linear-gradient(#191424 0 0) center 2rem / calc(100% - 2.6rem) calc(100% - 3.4rem)
+    no-repeat;
+  background-origin: border-box;
+  color: var(--ink);
+  filter: drop-shadow(0 0.7rem 1.1rem #080611d9);
+}
+
+.start-menu p {
+  margin: 0 0 0.25rem;
+  padding: 0.75rem 0.65rem 0.6rem;
+  border-bottom: 1px solid var(--seam);
+  color: var(--amber);
+  font: 600 1.1rem / 1.15 var(--desktop-display);
+}
+
+.start-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.93rem;
+}
+
+.start-menu a:is(:hover, :focus-visible) {
+  background: #392b47;
+}
+
+.start-menu img {
+  width: 1.6rem;
+  height: 1.6rem;
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .start-menu:popover-open {
+    animation: start-reveal 155ms ease-out;
+  }
+
+  @keyframes start-reveal {
+    from {
+      opacity: 0;
+      translate: 0 0.35rem;
+    }
+  }
+}
+
+@media (width <= 49rem) {
+  .taskbar {
+    --status-width: clamp(4.65rem, 16vw, 7rem);
+    background: linear-gradient(112deg, #1e1729, #100d18 62%, #1c131c);
+    grid-template-columns: var(--start-width) minmax(0, 1fr) var(--status-width);
+  }
+  .dock-crest,
+  .east-arcade,
+  .session-path {
+    display: none;
+  }
+  .dock-vine {
+    flex-basis: min(3.25rem, 9vw);
+  }
+  .status-plate {
+    right: 0;
+    width: 100%;
+    display: flex;
+    justify-content: start;
+  }
+  .taskbar-status .rss {
+    width: calc(100% - var(--taskbar-height) * 0.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .start-button span {
+    transition: none;
+  }
+}
+
+.dock-bay {
+  position: relative;
+  flex: 1 0 0px;
+  min-width: 0;
+  height: var(--vault-height);
+}
+.dock-bay:where(:not([data-blind])) {
+  flex-grow: 0;
+  min-width: var(--bay-width);
+}
+.desktop:not([data-enhanced]) .dock-bay:not([data-blind]) {
+  display: none;
+}
+.dock-bay[data-folded] {
+  flex-grow: 0;
+  min-width: 0;
+}
+.dock-bay .vault {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.dock-bay:not([data-blind]) .vault {
+  height: 123%;
+}
+.dock-bay .foil,
+.dock-bay[data-blind]:nth-child(even) .rib {
+  display: none;
+}
+.dock-bay[data-blind]:nth-child(even) .foil {
+  display: inline;
+}
+.dock-bay button {
+  position: absolute;
+  /* Leave the shared pier outside the hit box at fractional scroll offsets. */
+  inset: 0 1px;
+  display: grid;
+  place-items: center;
+  width: calc(100% - 2px);
+  overflow: clip;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.dock-bay img {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  translate: -50% -50%;
+  width: clamp(1.25rem, calc(var(--vault-height) * 0.5), 2.7rem);
+  height: clamp(1.25rem, calc(var(--vault-height) * 0.5), 2.7rem);
+  object-fit: contain;
+}
+.dock-bay .inlay,
+.dock-bay[data-folded] button {
+  opacity: 0;
+}
+.dock-bay:has(button:is(:hover, :focus-visible, [aria-pressed='true'])) .inlay {
+  opacity: 1;
+}
+.dock-bay [data-minimized='true'] img {
+  opacity: 0.65;
+  transform: translateY(12%) scale(0.86);
+}
+.dock-bay[data-folded] img {
+  transform: translate(22%, 38%) scale(0.68);
+}
+.dock-bay button:focus-visible {
+  outline: 2px solid var(--desktop-focus);
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-dock-ready] .dock-bay {
+    transition:
+      flex-grow var(--dock-motion),
+      min-width var(--dock-motion);
+  }
+  @starting-style {
+    [data-dock-ready] .dock-bay:not([data-folded]) {
+      flex-grow: 0;
+      min-width: 0;
+    }
+  }
+  .dock-bay img {
+    transition:
+      transform 280ms cubic-bezier(0.2, 0.8, 0.25, 1.12),
+      opacity 180ms;
+  }
+  .dock-bay:not([data-folded]) img {
+    transition-delay: 90ms;
+  }
+  .dock-bay button {
+    transition: opacity 120ms;
+  }
+  .dock-bay:not([data-folded]) button {
+    transition-delay: 155ms;
+  }
+  .dock-bay .inlay {
+    transition: opacity 160ms;
+  }
+}
+
+/* The dev toolbar otherwise covers the middle of the dock on the desktop homepage. */
+body:has(.desktop .taskbar) > astro-dev-toolbar {
+  display: none;
+}

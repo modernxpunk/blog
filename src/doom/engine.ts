@@ -58,7 +58,6 @@ export type World = {
 export type Sprite = Point & {
   z: number;
   kind: 'enemy' | 'exit' | 'pickup';
-  frame?: number;
   width?: number;
   height?: number;
   fullbright?: boolean;
@@ -297,7 +296,6 @@ export function makeWorld(detail = 1, variant = 0): World {
   room(7, 2, 9, 4, 5);
   room(20, 7, 22, 9, 6);
   room(20, 15, 21, 16, 7);
-  room(11, 15, 12, 16, 8);
   room(21, 15, 23, 17, 9);
 
   if (variant) {
@@ -312,6 +310,9 @@ export function makeWorld(detail = 1, variant = 0): World {
     sectors[2].light = 14 - episode * 2;
     sectors[0].material = episode < 2 ? 0 : 4;
   }
+  const crusher = { x: 11, y: 15 };
+  const newCrusherWall = cells[crusher.y * width + crusher.x] === -1;
+  room(crusher.x, crusher.y, crusher.x + 1, crusher.y + 1, 8);
 
   function sectorAt(x: number, y: number): Sector | null {
     const column = Math.floor(x);
@@ -365,7 +366,8 @@ export function makeWorld(detail = 1, variant = 0): World {
     for (let x = 0; x < width; x++) {
       const here = sectorAt(x, y);
       const index = y * width + x;
-      addWall({ x, y }, { x, y: y + 1 }, sectorAt(x - 1, y), here, west[index]);
+      if (!newCrusherWall || x !== crusher.x || y !== crusher.y)
+        addWall({ x, y }, { x, y: y + 1 }, sectorAt(x - 1, y), here, west[index]);
       addWall({ x, y }, { x: x + 1, y }, here, sectorAt(x, y - 1), north[index]);
     }
   }
@@ -380,6 +382,8 @@ export function makeWorld(detail = 1, variant = 0): World {
     u1: 2.75,
   };
   walls.push(divider);
+  // Append the new boundary so saved automap wall IDs still point to the same positions.
+  if (newCrusherWall) addWall(crusher, { x: crusher.x, y: crusher.y + 1 }, null, sectors[8]);
   return {
     walls,
     bsp: buildBsp(walls, divider),
@@ -677,14 +681,12 @@ export class Renderer {
       const right = left + w * scale;
       const bottom = horizon - (sprite.z - camera.z) * scale;
       const top = bottom - h * scale;
-      const frames = remasterBillboards[sprite.kind];
       const light =
         sprite.fullbright || sprite.kind === 'exit'
           ? 15
           : lightAt(depth, shade, map.sectorAt(sprite.x, sprite.y), time);
       const gain = 0.19 + (light / 15) * 0.81;
-      const texture =
-        sprite.art?.pixels ?? frames[Math.abs(Math.floor(sprite.frame ?? 0)) % frames.length];
+      const texture = sprite.art?.pixels ?? remasterBillboards[sprite.kind];
       const textureWidth = sprite.art?.width ?? 32;
       const textureHeight = sprite.art?.height ?? 48;
       for (

@@ -128,6 +128,17 @@ test('the labs recalculate projections, traversal, and rendering workload', asyn
   expect(errors).toEqual([]);
 });
 
+test('the performance lab samples while only its framebuffer is in view', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 300 });
+  await page.goto(article);
+  const lab = page.locator('[data-doom-lab="7"]');
+  const frame = lab.getByRole('img', { name: 'Live framebuffer' });
+  await frame.evaluate((canvas) => canvas.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  await expect(frame).toBeInViewport({ ratio: 0.95 });
+  await expect(lab.getByRole('img', { name: 'Recent frame times' })).not.toBeInViewport();
+  await expect(lab.locator('[data-lab-value="fps"]')).toHaveText(/^\d+\.\d+$/);
+});
+
 test('starts the mission, moves and fires, inspects a wall, pauses, and restarts', async ({
   page,
   isMobile,

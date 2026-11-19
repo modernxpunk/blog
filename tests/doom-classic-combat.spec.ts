@@ -117,6 +117,41 @@ test('opening-map enemies attack less often on the two easiest settings', () => 
   expect(easy.health).toBe(normal.health);
 });
 
+test('a Spectre pursues through the open gate when the window blocks its way', () => {
+  const game = new Simulation({ map: 4, difficulty: 1 });
+  const spectre = game.drones.find(({ kind }) => kind === 'spectre')!;
+
+  advance(game, 51, { ...idle, forward: 1 });
+  game.useDoor();
+  advance(game, 6, { ...idle, forward: -1 });
+  advance(game, 19, { ...idle, strafe: -1 });
+  advance(game, 300);
+
+  expect(game.doors.get(1)).toBe(1);
+  expect(spectre.x).toBeLessThan(7);
+  expect(game.health).toBeLessThan(100);
+});
+
+test('enemy drops grant ammo without changing the map item tally after restoring a save', () => {
+  const game = new Simulation();
+  const enemy = game.drones[0];
+  Object.assign(enemy, { x: 4.5, y: 4.5 });
+  const totalItems = game.stats.totalItems;
+  advance(game, 40, fire);
+  expect(enemy.health).toBe(0);
+  expect(game.items).toHaveLength(totalItems + 1);
+  expect(game.stats).toMatchObject({ items: 0, totalItems });
+
+  const restored = Simulation.restore(game.snapshot());
+  const drop = restored.items.at(-1)!;
+  const ammo = restored.ammo.bullets;
+  Object.assign(restored.camera, { x: drop.x, y: drop.y });
+  restored.tick(idle);
+  expect(drop.taken).toBe(true);
+  expect(restored.ammo.bullets).toBe(ammo + 10);
+  expect(restored.stats).toMatchObject({ items: 0, totalItems });
+});
+
 test('a raised window passes in-range hitscan and projectiles and stops the sill and lintel', () => {
   const game = new Simulation();
   const start = { x: 6, y: 3.5 };

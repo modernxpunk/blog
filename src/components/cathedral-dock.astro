@@ -1,0 +1,69 @@
+---
+import DockBay from './dock-bay.astro';
+import DockCarvings from './dock-carvings.astro';
+import '@/styles/cathedral-dock.css';
+import menuFrame from '@/assets/desktop/cathedral-start-menu.webp';
+
+interface Props {
+  apps: { id: string; name: string; icon: ImageMetadata; href: string; open?: boolean }[];
+}
+const { apps } = Astro.props;
+---
+
+<footer class="taskbar" style={`--start-menu-art: url(${menuFrame.src})`}>
+  <DockCarvings />
+  <button class="start-button" type="button" popovertarget="desktop-start" data-start-button>
+    <svg class="portal-art" aria-hidden="true" focusable="false">
+      <use href="#dock-start-portal" width="100%" height="100%" />
+    </svg>
+    <span>Start</span>
+  </button>
+  <div class="window-tasks" role="group" aria-label="Open windows">
+    <div class="dock-wing">
+      <div class="wing-track">
+        {apps.map((app) => (
+          <DockBay app={app} open={app.open} />
+        ))}
+        <svg
+          class="dock-vine"
+          viewBox="0 0 203 214"
+          preserveAspectRatio="xMinYMax slice"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <use class="empty-vine" href="#dock-start-vine" width="100%" height="100%" />
+          <use class="app-vine" href="#dock-app-vine" width="100%" height="100%" />
+        </svg>
+        <DockBay />
+      </div>
+    </div>
+  </div>
+  <svg class="dock-crest" aria-hidden="true" focusable="false">
+    <use href="#dock-keystone" width="100%" height="100%" />
+  </svg>
+  <svg class="east-arcade" aria-hidden="true" focusable="false">
+    <use href="#dock-east-arcade" width="100%" height="100%" />
+  </svg>
+  <div class="taskbar-status">
+    <svg class="portal-art" aria-hidden="true" focusable="false">
+      <use href="#dock-status-portal" width="100%" height="100%" />
+    </svg>
+    <div class="status-plate">
+      <span class="session-path" aria-hidden="true">
+        ~/modernpunk
+      </span>
+      <a class="rss" href="/rss.xml">
+        RSS
+      </a>
+    </div>
+  </div>
+  <nav id="desktop-start" class="start-menu" aria-label="Launch a window" popover>
+    <p>ModernPunk</p>
+    {apps.map(({ id, name, icon, href }) => (
+      <a href={href} data-window-open={id}>
+        <img src={icon.src} width={icon.width} height={icon.height} alt="" />
+        {name}
+      </a>
+    ))}
+  </nav>
+</footer>

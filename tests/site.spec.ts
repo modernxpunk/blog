@@ -15,18 +15,28 @@ async function xmlLinks(page: Page, request: APIRequestContext, path: string, se
   );
 }
 
-test('the wallpaper displays separate sprites and pans by depth', async ({ page, isMobile }) => {
+test('the cathedral wallpaper pans its individual layers by depth', async ({ page, isMobile }) => {
+  const depthOrder = [
+    'sky',
+    'mountains',
+    'mist',
+    'towers',
+    'nave',
+    'facade',
+    'arcade',
+    'water',
+    'rocks',
+    'foreground',
+  ];
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => localStorage.setItem('modernpunk-parallax', 'off'));
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Parallax', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('button', { name: 'Parallax', exact: true })).toHaveCount(0);
   const wallpaper = page.locator('[data-parallax]');
   await expect(wallpaper).toBeVisible();
   await expect(wallpaper).toHaveCSS('opacity', '1');
   const layers = wallpaper.locator('img[data-depth]');
-  await expect(layers).toHaveCount(3);
+  await expect(layers).toHaveCount(depthOrder.length);
   await expect
     .poll(() =>
       layers.evaluateAll((elements) =>
@@ -36,33 +46,44 @@ test('the wallpaper displays separate sprites and pans by depth', async ({ page,
         }),
       ),
     )
-    .toEqual(['sky', 'ruins', 'foreground']);
+    .toEqual(depthOrder);
   expect(
     await layers.evaluateAll(
       (elements) =>
         new Set(elements.map((element) => (element as HTMLImageElement).currentSrc)).size,
     ),
-  ).toBe(3);
+  ).toBe(depthOrder.length);
   const offsets = () =>
     layers.evaluateAll((elements) =>
       elements.map((layer) => Number.parseFloat(getComputedStyle(layer).translate) || 0),
     );
-  await expect.poll(offsets).toEqual([0, 0, 0]);
+  const foreground = wallpaper.locator('[data-depth="foreground"]');
+  const foregroundTransform = () =>
+    foreground.evaluate((layer) => getComputedStyle(layer).transform);
+  const atRest = depthOrder.map(() => 0);
+  await expect.poll(offsets).toEqual(atRest);
+  const facingFront = await foregroundTransform();
 
   const workspace = (await page.locator('.workspace').boundingBox())!;
   const expectDepth = async (direction: 1 | -1) => {
     await expect
       .poll(async () => {
-        const [sky, ruins, foreground] = (await offsets()).map((offset) => offset * direction);
-        return sky > 0 && ruins > sky && foreground > ruins;
+        const movement = (await offsets()).map((offset) => offset * direction);
+        return movement.every((offset, index) => offset > (movement[index - 1] ?? 0));
       })
       .toBe(true);
+    await expect.poll(foregroundTransform).not.toBe(facingFront);
+  };
+  const expectRest = async () => {
+    await expect.poll(offsets).toEqual(atRest);
+    await expect.poll(foregroundTransform).toBe(facingFront);
   };
 
   if (isMobile) {
     const touch = await page.context().newCDPSession(page);
-    const x = workspace.x + 16;
-    const y = workspace.y + workspace.height * 0.4;
+    const stage = (await page.locator('.desktop-stage').boundingBox())!;
+    const x = stage.x + 16;
+    const y = stage.y + stage.height * 0.4;
     expect(
       await page.evaluate(
         ({ x, y }) => {
@@ -79,7 +100,7 @@ test('the wallpaper displays separate sprites and pans by depth', async ({ page,
     });
     await expectDepth(1);
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await expect.poll(offsets).toEqual([0, 0, 0]);
+    await expectRest();
     return;
   }
 
@@ -93,41 +114,37 @@ test('the wallpaper displays separate sprites and pans by depth', async ({ page,
   await page.mouse.move(workspace.x + workspace.width * 0.2, hoverY);
   await expectDepth(1);
   expect(await shortcut.boundingBox()).toEqual(shortcutAtRest);
-  await page.mouse.move(1, 1);
-  await expect.poll(offsets).toEqual([0, 0, 0]);
+  const taskbar = (await page.getByRole('contentinfo').boundingBox())!;
+  await page.mouse.move(1, taskbar.y + taskbar.height / 2);
+  await expectRest();
 });
 
-test('parallax starts enabled and remembers being turned off', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'This checks the mouse response along with the motion control.');
+test('the wallpaper pans gently when the system requests reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-
-  const toggle = page.getByRole('button', { name: 'Parallax', exact: true });
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-parallax]')).toHaveCSS('opacity', '1');
+  const wallpaper = page.locator('[data-parallax]');
+  await expect(wallpaper).toHaveCSS('opacity', '1');
 
   const workspace = (await page.locator('.workspace').boundingBox())!;
-  const pointerX = workspace.x + workspace.width * 0.85;
-  const pointerY = workspace.y + workspace.height * 0.5;
-  const foreground = page.locator('[data-depth="foreground"]');
-  const foregroundX = () => foreground.evaluate((layer) => layer.getBoundingClientRect().left);
-  const atRest = await foregroundX();
+  await page.mouse.move(workspace.x + 1, workspace.y + 1);
 
-  await page.mouse.move(pointerX, pointerY);
-  await expect.poll(foregroundX).toBeLessThan(atRest - 12);
+  const foreground = wallpaper.locator('[data-depth="foreground"]');
+  await expect
+    .poll(() =>
+      foreground.evaluate((layer) => {
+        const [x, y] = getComputedStyle(layer).translate.split(' ').map(Number.parseFloat);
+        return x > 22 && x <= 24 && y > 8 && y <= 10;
+      }),
+    )
+    .toBe(true);
+  await expect(foreground).toHaveCSS('transform', 'none');
 
-  await toggle.press('Space');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  expect(await foregroundX()).toBe(atRest);
-  await page.reload();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await page.mouse.move(pointerX, pointerY);
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
-  expect(await foregroundX()).toBe(atRest);
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await page.mouse.move(pointerX, pointerY);
-  await expect.poll(foregroundX).toBeLessThan(atRest - 12);
+  const facade = wallpaper.locator('[data-depth="facade"]');
+  const facadeX = () =>
+    facade.evaluate((layer) => Number.parseFloat(getComputedStyle(layer).translate));
+  const left = await facadeX();
+  await page.mouse.move(workspace.x + workspace.width - 1, workspace.y + 1);
+  await expect.poll(async () => left - (await facadeX())).toBeGreaterThan(15);
 });
 
 test('desktop shortcut artwork forms a reachable arc above the taskbar', async ({
@@ -150,6 +167,13 @@ test('desktop shortcut artwork forms a reachable arc above the taskbar', async (
   expect(middle!.y).toBeLessThan(left!.y);
   expect(left!.y).toBe(right!.y);
   for (const shortcut of [about, blog, doom]) await expect(shortcut).toBeInViewport({ ratio: 1 });
+  if (!isMobile) {
+    const taskbar = (await page.getByRole('contentinfo').boundingBox())!;
+    for (const name of ['About Me', 'Blog Posts']) {
+      const folder = (await page.getByRole('region', { name }).boundingBox())!;
+      expect(folder.y + folder.height).toBeLessThanOrEqual(taskbar.y);
+    }
+  }
   const labels = shortcuts.locator('a > span:last-child');
   await expect
     .poll(() =>
@@ -167,20 +191,34 @@ test('desktop shortcut artwork forms a reachable arc above the taskbar', async (
 
 test('desktop windows minimize, restore, close, and reopen', async ({ page, isMobile }) => {
   await page.goto('/');
+  const heading = page.getByRole('heading', { name: 'ModernPunk', exact: true });
+  await expect(heading).toHaveCount(1);
   await expect(
-    page.getByRole('heading', { level: 1, name: 'ModernPunk', exact: true }),
+    page.getByRole('region', { name: 'About Me' }).getByRole('heading', { name: 'ModernPunk' }),
   ).toBeVisible();
+  await expect(
+    page.getByText('I build things for the web and write about how they work.', { exact: true }),
+  ).toHaveCount(0);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /\S/);
-  const navigation = page.getByRole('navigation', { name: 'Desktop navigation' });
-  await expect(navigation.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('banner')).toHaveCount(0);
+  const taskbar = page.getByRole('contentinfo');
+  await expect(taskbar.getByRole('link', { name: 'RSS', exact: true })).toHaveAttribute(
     'href',
-    '/',
+    '/rss.xml',
   );
-  await expect(navigation.getByRole('link', { name: 'Blog', exact: true })).toHaveAttribute(
-    'href',
-    '/blog/',
-  );
-
+  const start = taskbar.getByRole('button', { name: 'Start', exact: true });
+  const startBounds = (await start.boundingBox())!;
+  expect(startBounds.x).toBeGreaterThanOrEqual(0);
+  expect(startBounds.x).toBeLessThan(isMobile ? 24 : 40);
+  const crest = taskbar.locator('.dock-crest');
+  if (isMobile) {
+    await expect(crest).toBeHidden();
+  } else {
+    await expect(crest).toBeVisible();
+    await expect(crest).toHaveAttribute('aria-hidden', 'true');
+    const crestBox = (await crest.boundingBox())!;
+    expect(crestBox.x + crestBox.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0);
+  }
   const openWindows = page.getByRole('group', { name: 'Open windows' });
   const activate = (control: Locator) => (isMobile ? control.tap() : control.press('Enter'));
   for (const [id, name] of [
@@ -191,11 +229,14 @@ test('desktop windows minimize, restore, close, and reopen', async ({ page, isMo
     const titleBar = window.locator('[data-window-bar]');
     const task = openWindows.getByRole('button', { name, exact: true });
     const shortcut = page.getByRole('link', { name: `Open ${name}`, exact: true });
-    await expect(window).toBeHidden();
-    await expect(task).toBeHidden();
-    await activate(shortcut);
     await expect(window).toBeVisible();
     await expect(task).toBeVisible();
+    await expect(task).toHaveText('');
+    await expect(task.locator('img')).toBeVisible();
+    await expect(task.locator('img')).toHaveAttribute(
+      'src',
+      (await shortcut.locator('img').getAttribute('src'))!,
+    );
 
     await activate(window.getByRole('button', { name: `Minimize ${name}`, exact: true }));
     await expect(window).toBeHidden();
@@ -214,7 +255,65 @@ test('desktop windows minimize, restore, close, and reopen', async ({ page, isMo
   }
 });
 
-test('DOOM opens in a desktop window and pauses when minimized', async ({ page }) => {
+test('the Start menu launches a window and restores focus after closing', async ({ page }) => {
+  await page.goto('/');
+  const start = page.getByRole('button', { name: 'Start', exact: true });
+  const menu = page.getByRole('navigation', { name: 'Launch a window' });
+  await expect(menu).toBeHidden();
+  await start.press('Enter');
+  await expect(menu).toBeVisible();
+  for (const name of ['About Me', 'Blog Posts', 'DOOM']) {
+    await expect(menu.getByRole('link', { name, exact: true })).toBeVisible();
+  }
+  const menuPosition = () =>
+    menu.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const start = document.querySelector('[data-start-button]')!.getBoundingClientRect();
+      const left = Math.max(8, Math.min(start.left, innerWidth - bounds.width - 8));
+      return {
+        insideViewport: bounds.left >= 8 && bounds.right <= innerWidth - 8 && bounds.top >= 0,
+        aboveStart: bounds.bottom <= start.top,
+        anchored: Math.abs(bounds.left - left) < 1,
+      };
+    });
+  const viewport = page.viewportSize()!;
+  for (const width of [viewport.width, Math.max(320, viewport.width - 160)]) {
+    await page.setViewportSize({ ...viewport, width });
+    await expect.poll(menuPosition).toEqual({
+      insideViewport: true,
+      aboveStart: true,
+      anchored: true,
+    });
+  }
+  await page.setViewportSize(viewport);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(start).toBeFocused();
+
+  const posts = page.locator('[data-window="posts"]');
+  await posts.getByRole('button', { name: 'Close Blog Posts' }).click();
+  await expect(posts).toBeHidden();
+  await start.click();
+  await menu.getByRole('link', { name: 'Blog Posts', exact: true }).click();
+  const titleBar = posts.locator('[data-window-bar]');
+  const task = page.getByRole('group', { name: 'Open windows' }).getByRole('button', {
+    name: 'Blog Posts',
+    exact: true,
+  });
+  await expect(menu).toBeHidden();
+  await expect(posts).toBeVisible();
+  await expect(titleBar).toBeFocused();
+  await posts.getByRole('button', { name: 'Minimize Blog Posts' }).click();
+  await expect(posts).toBeHidden();
+  await expect(task).toBeFocused();
+  await task.click();
+  await expect(posts).toBeVisible();
+  await posts.getByRole('button', { name: 'Close Blog Posts' }).click();
+  await expect(posts).toBeHidden();
+  await expect(start).toBeFocused();
+});
+
+test('DOOM fits the desktop window and pauses when minimized', async ({ page, isMobile }) => {
   await page.goto('/');
   const shell = page.locator('[data-window="doom"]');
   const shortcut = page.getByRole('link', { name: 'DOOM', exact: true });
@@ -226,9 +325,57 @@ test('DOOM opens in a desktop window and pauses when minimized', async ({ page }
   await expect(shell).toBeVisible();
   const frame = iframe.contentFrame();
   const game = frame.locator('[data-doom-game]');
+  const touch = frame.getByRole('group', { name: 'On-screen controls' });
+  await expect(frame.locator('#doom-controls')).toBeHidden();
+  await expect(frame.locator('.game-toolbar')).toBeHidden();
+  await expect(touch).toBeHidden();
+  await expect(frame.getByRole('button', { name: 'Options', exact: true })).toBeVisible();
   await expect(frame.getByRole('button', { name: 'Fullscreen', exact: true })).toBeHidden();
+
+  const fitsFrame = () =>
+    game.evaluate((element) => {
+      const scene = element.querySelector('[data-game-viewport]')!.getBoundingClientRect();
+      const hud = element.querySelector('.hud')!.getBoundingClientRect();
+      const { clientHeight, clientWidth, scrollHeight, scrollWidth } =
+        element.ownerDocument.documentElement;
+      return (
+        scene.height > 0 &&
+        hud.height > 0 &&
+        Math.abs(scene.bottom - hud.top) <= 1 &&
+        Math.abs(hud.bottom - clientHeight) <= 2 &&
+        scrollHeight <= clientHeight + 1 &&
+        scrollWidth <= clientWidth + 1
+      );
+    });
+  await expect.poll(fitsFrame).toBe(true);
+  await page.setViewportSize(isMobile ? { width: 320, height: 568 } : { width: 900, height: 560 });
+  await expect.poll(fitsFrame).toBe(true);
+
   await frame.getByRole('button', { name: 'Start mission' }).click();
   await expect(game).toHaveAttribute('data-game-state', 'playing');
+  if (isMobile) {
+    await expect(touch).toBeVisible();
+    await expect.poll(fitsFrame).toBe(true);
+    const touchBox = (await touch.boundingBox())!;
+    const hudBox = (await frame.getByRole('group', { name: 'Mission HUD' }).boundingBox())!;
+    expect(touchBox.y + touchBox.height).toBeLessThanOrEqual(hudBox.y + 1);
+    const taskbar = page.getByRole('contentinfo');
+    const tasks = taskbar.getByRole('group', { name: 'Open windows' });
+    for (const control of [
+      ...(await tasks.getByRole('button').all()),
+      taskbar.getByRole('button', { name: 'Start', exact: true }),
+      taskbar.getByRole('link', { name: 'RSS', exact: true }),
+    ]) {
+      await control.scrollIntoViewIfNeeded();
+      await expect(control).toBeInViewport({ ratio: 1 });
+      expect(
+        await control.evaluate((element) => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        }),
+      ).toBe(true);
+    }
+  }
   await shell.getByRole('button', { name: 'Minimize DOOM' }).click();
   await expect(shell).toBeHidden();
   await expect(game).toHaveAttribute('data-game-state', 'paused');
@@ -240,9 +387,16 @@ test('DOOM opens in a desktop window and pauses when minimized', async ({ page }
   await shell.getByRole('button', { name: 'Close DOOM' }).click();
   await expect(shell).toBeHidden();
   await expect(task).toBeHidden();
-  await page.getByRole('link', { name: 'Open About Me', exact: true }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Launch a window' })
+    .getByRole('link', { name: 'About Me', exact: true })
+    .click();
   await page.getByRole('link', { name: /^Play DOOM/ }).click();
   await expect(shell).toBeVisible();
+  await shell.evaluate(async (window) => {
+    await Promise.allSettled(window.getAnimations().map((animation) => animation.finished));
+  });
   await frame.getByRole('button', { name: 'Resume mission' }).click();
   await expect(game).toHaveAttribute('data-game-state', 'playing');
   await shell.getByRole('button', { name: 'Close DOOM' }).click();
@@ -255,6 +409,10 @@ test('desktop shortcuts snap to empty slots, swap, and retain their positions', 
   page,
   isMobile,
 }) => {
+  await page.addInitScript(
+    ({ layout, slots }) => localStorage.setItem(`modernpunk-desktop-icon-slots-${layout}`, slots),
+    isMobile ? { layout: '5x4', slots: '[6,7,8]' } : { layout: '9x5', slots: '[1,2,3]' },
+  );
   await page.goto('/');
   const shortcuts = page.getByRole('navigation', { name: 'Desktop shortcuts' });
   const about = shortcuts.getByRole('link', { name: 'Open About Me' });
@@ -292,8 +450,14 @@ test('desktop shortcuts snap to empty slots, swap, and retain their positions', 
     await page.mouse.up();
   };
 
+  await shell.getByRole('button', { name: 'Close About Me' }).click();
   await expect(shell).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 0));
   const { x, y, cellWidth, cellHeight } = await grid();
+  expect(cellWidth).toBeLessThan(isMobile ? 65 : 100);
+  expect(cellHeight).toBeLessThan(isMobile ? 65 : 100);
+  expect((await about.boundingBox())!.height).toBeLessThanOrEqual(Math.ceil(cellHeight));
+  expect(await slot(about)).toEqual(isMobile ? [2, 2] : [3, 1]);
   const emptySlot = [2, 1];
   const blogSlot = await slot(blog);
   await drag(about, x + cellWidth * 1.5, y + cellHeight / 2);
@@ -399,9 +563,7 @@ test('dragging the desktop title bar moves the window', async ({ page, isMobile 
   const after = (await titleBar.boundingBox())!;
   expect(after.x).toBeCloseTo(before.x + 80, 0);
   expect(after.y).toBeCloseTo(before.y + 60, 0);
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'ModernPunk', exact: true }),
-  ).toBeVisible();
+  await expect(window.getByRole('heading', { name: 'ModernPunk', exact: true })).toBeVisible();
 
   await titleBar.press('ArrowLeft');
   expect((await titleBar.boundingBox())!.x).toBeCloseTo(after.x - 8, 0);
@@ -433,11 +595,11 @@ test('desktop shortcuts jump to native folder controls without JavaScript', asyn
       const folder = noScript.locator(`details#${id}`);
       const summary = folder.locator('summary');
       const shortcut = shortcuts.getByRole('link', { name, exact: true });
+      await expect(folder).toHaveJSProperty('open', true);
       await shortcut.click();
       await expect(noScript).toHaveURL(`/#${id}`);
-      const wasOpen = await folder.evaluate((element) => (element as HTMLDetailsElement).open);
       await summary.press('Enter');
-      await expect(folder).toHaveJSProperty('open', !wasOpen);
+      await expect(folder).toHaveJSProperty('open', false);
     }
     await shortcuts.getByRole('link', { name: 'DOOM', exact: true }).click();
     await expect(noScript).toHaveURL('/play/doom/');
@@ -460,14 +622,11 @@ test('read an article and return home with valid metadata and assets', async ({
     (await page.locator('meta[property="og:image"]').getAttribute('content'))!,
   );
   expect(homeImage.origin).toBe(homeCanonical.origin);
-  expect(homeImage.pathname).toMatch(/\/gothic-arch\.[^/]+\.webp$/);
+  expect(homeImage.pathname).toMatch(/\/midnight-cathedral\.[^/]+\.webp$/);
   expect((await request.get(homeImage.pathname)).status()).toBe(200);
   await page
-    .getByRole('navigation', { name: 'Desktop navigation' })
-    .getByRole('link', {
-      name: 'Blog',
-      exact: true,
-    })
+    .getByRole('region', { name: 'Blog Posts' })
+    .getByRole('link', { name: 'Open Blog', exact: true })
     .click();
   await expect(page).toHaveURL('/blog/');
   await expect(page.getByRole('heading', { level: 1, name: 'Blog', exact: true })).toBeVisible();
@@ -547,10 +706,9 @@ test('read an article and return home with valid metadata and assets', async ({
   await expect(page).toHaveURL('/blog/');
   await page.getByRole('banner').getByRole('link', { name: 'modernpunk', exact: true }).click();
   await expect(page).toHaveURL('/');
-  await page.getByRole('link', { name: 'Open Blog Posts', exact: true }).click();
   await expect(
     page
-      .getByRole('main')
+      .getByRole('region', { name: 'Blog Posts' })
       .getByRole('link')
       .filter({ has: page.getByText(title, { exact: true }) }),
   ).toBeVisible();
@@ -629,4 +787,78 @@ test('robots, RSS, and sitemap agree on the published URLs', async ({
 test('missing routes return 404', async ({ request, isMobile }) => {
   test.skip(isMobile, 'Routing is identical on both viewports');
   expect((await request.get('/this-route-does-not-exist/')).status()).toBe(404);
+});
+
+test('desktop windows stack by activation order, including interaction inside DOOM', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Only the desktop layout overlaps windows');
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+
+  const launch = async (name: string) => {
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page
+      .getByRole('navigation', { name: 'Launch a window' })
+      .getByRole('link', { name, exact: true })
+      .click();
+  };
+  const task = (name: string) =>
+    page.getByRole('group', { name: 'Open windows' }).getByRole('button', { name, exact: true });
+  const doom = page.locator('[data-window="doom"]');
+  const stack = () =>
+    page
+      .locator('[data-window-state="open"]')
+      .evaluateAll((windows) =>
+        windows
+          .sort((a, b) => Number(getComputedStyle(a).zIndex) - Number(getComputedStyle(b).zIndex))
+          .map((window) => window.getAttribute('data-window')),
+      );
+
+  await launch('About Me');
+  await page.getByRole('link', { name: /^Play DOOM/ }).click();
+  await launch('Blog Posts');
+  await task('DOOM').click();
+  expect(await stack()).toEqual(['about', 'posts', 'doom']);
+  await doom.getByRole('button', { name: 'Close DOOM' }).click();
+  await expect(task('Blog Posts')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Close Blog Posts' }).click();
+
+  await launch('DOOM');
+  const iframe = doom.locator('iframe');
+  await expect(iframe.contentFrame().getByRole('button', { name: 'Start mission' })).toBeVisible();
+  await launch('About Me');
+  await expect(task('About Me')).toHaveAttribute('aria-pressed', 'true');
+  const frameBox = (await iframe.boundingBox())!;
+  await iframe.click({ position: { x: frameBox.width - 24, y: 24 } });
+  await expect(task('DOOM')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('folder fragments open the matching window in a new tab', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const postsLink = page.getByRole('link', { name: 'Open Blog Posts' });
+  await expect(postsLink).toHaveAttribute('href', '#posts');
+  const tab = isMobile
+    ? await page.context().newPage()
+    : await Promise.all([
+        page.context().waitForEvent('page'),
+        postsLink.click({ button: 'middle' }),
+      ]).then(([opened]) => opened);
+  if (isMobile) await tab.goto('/#posts');
+
+  await expect(tab).toHaveURL('/#posts');
+  const tasks = tab.getByRole('group', { name: 'Open windows' });
+  await expect(tasks.getByRole('button', { name: 'Blog Posts', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await tab.evaluate(() => {
+    location.hash = '#about';
+  });
+  await expect(tasks.getByRole('button', { name: 'About Me', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });

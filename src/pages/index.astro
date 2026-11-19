@@ -3,10 +3,11 @@ import { getCollection } from 'astro:content';
 import Layout from '@/layouts/main.astro';
 import DesktopParallax from '@/components/desktop-parallax.astro';
 import DesktopWindow from '@/components/desktop-window.astro';
-import wallpaper from '@/assets/desktop/gothic-arch.webp';
-import aboutIcon from '@/assets/desktop/about-me-icon.webp';
-import postsIcon from '@/assets/desktop/blog-posts-icon.webp';
-import doomIcon from '@/assets/desktop/doom-icon.webp';
+import wallpaper from '@/assets/desktop/midnight-cathedral.webp';
+import aboutIcon from '@/assets/desktop/cathedral-about.webp';
+import postsIcon from '@/assets/desktop/cathedral-ledger.webp';
+import doomIcon from '@/assets/desktop/cathedral-doom.webp';
+import CathedralDock from '@/components/cathedral-dock.astro';
 import doomPreview from '@/assets/doom/relay-title.webp';
 
 const posts = (await getCollection('blog')).sort(
@@ -14,7 +15,7 @@ const posts = (await getCollection('blog')).sort(
 );
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 const play = '/play/doom/';
-const doom = { id: 'doom', name: 'DOOM', icon: doomIcon, href: play };
+const doom = { id: 'doom', name: 'DOOM', icon: doomIcon, href: play, open: false };
 const folders = [
   { id: 'about', name: 'About Me', icon: aboutIcon, href: '#about' },
   { id: 'posts', name: 'Blog Posts', icon: postsIcon, href: '#posts' },
@@ -29,39 +30,9 @@ const shortcuts = [...folders, doom];
   image={wallpaper}
 >
   <div class="desktop" style={`--wallpaper: url(${wallpaper.src})`}>
-    <header class="system-panel">
-      <span class="terminal-mark" aria-hidden="true">
-        &gt;_
-      </span>
-      <nav aria-label="Desktop navigation">
-        <a href="/" aria-current="page">
-          Home
-        </a>
-        <a href="/blog/">Blog</a>
-      </nav>
-      <a class="rss" href="/rss.xml">
-        RSS
-      </a>
-      <button
-        class="parallax-toggle"
-        type="button"
-        data-parallax-toggle
-        aria-controls="desktop-wallpaper"
-        aria-pressed="false"
-        hidden
-      >
-        Parallax
-      </button>
-    </header>
-
     <main class="workspace">
       <DesktopParallax />
       <div class="desktop-stage">
-        <div class="intro">
-          <h1>ModernPunk</h1>
-          <p>I build things for the web and write about how they work.</p>
-        </div>
-
         <nav class="shortcuts" aria-label="Desktop shortcuts">
           <span class="slot-preview" hidden aria-hidden="true"></span>
           {shortcuts.map(({ id, name, icon, href }) => (
@@ -80,7 +51,7 @@ const shortcuts = [...folders, doom];
         </nav>
       </div>
 
-      <DesktopWindow {...doom} open={false}>
+      <DesktopWindow {...doom}>
         <img
           slot="icon"
           class="icon"
@@ -92,7 +63,7 @@ const shortcuts = [...folders, doom];
         <iframe data-doom-frame title="DOOM game" data-src={play}></iframe>
       </DesktopWindow>
 
-      <DesktopWindow {...folders[0]} open={false} nativeFallback>
+      <DesktopWindow {...folders[0]}>
         <img
           slot="icon"
           class="icon"
@@ -102,7 +73,7 @@ const shortcuts = [...folders, doom];
           alt=""
         />
         <div class="about-body">
-          <h2>ModernPunk</h2>
+          <h1>ModernPunk</h1>
           <p class="bio">
             I build things for the web and write about how they work. Here you’ll find experiments
             in game rendering and practical notes on web security.
@@ -126,7 +97,7 @@ const shortcuts = [...folders, doom];
         </div>
       </DesktopWindow>
 
-      <DesktopWindow {...folders[1]} open={false} nativeFallback>
+      <DesktopWindow {...folders[1]}>
         <img
           slot="icon"
           class="icon"
@@ -159,25 +130,7 @@ const shortcuts = [...folders, doom];
       </DesktopWindow>
     </main>
 
-    <footer class="taskbar">
-      <span class="session-path" aria-hidden="true">
-        ~/modernpunk
-      </span>
-      <div class="window-tasks" role="group" aria-label="Open windows" hidden>
-        {shortcuts.map(({ id, name, icon }) => (
-          <button
-            type="button"
-            data-window-task={id}
-            aria-controls={id}
-            aria-pressed="false"
-            hidden={id === doom.id}
-          >
-            <img class="icon" src={icon.src} width={icon.width} height={icon.height} alt="" />
-            {name}
-          </button>
-        ))}
-      </div>
-    </footer>
+    <CathedralDock apps={shortcuts} />
   </div>
 </Layout>
 
@@ -193,40 +146,42 @@ const shortcuts = [...folders, doom];
       if (state === 'open' && !frame.hasAttribute('src')) frame.src = frame.dataset.src!;
       if (state !== 'open') frame.contentWindow?.postMessage('doom:pause', location.origin);
     });
-    mountDesktop(desktop);
     desktop.dataset.enhanced = '';
+    mountDesktop(desktop);
     mountIconSlots(desktop.querySelector<HTMLElement>('.shortcuts')!);
   }
 </script>
 
 <style>
   @font-face {
-    font-family: 'UnifrakturMaguntia';
-    src: url('../assets/desktop/unifraktur-maguntia.woff2') format('woff2');
+    font-family: Cinzel;
+    src: url('../assets/desktop/cinzel-latin.woff2') format('woff2');
     font-style: normal;
-    font-weight: 400;
+    font-weight: 400 800;
     font-display: swap;
   }
 
   :global(html:has(.desktop)) {
-    scroll-padding-block: 3rem 5rem;
-    scrollbar-color: #77524f #140c0d;
+    scroll-padding-block-end: 5rem;
+    scrollbar-color: #746784 #14111e;
   }
 
   .desktop {
-    --paper: #170e0f;
-    --ink: #f2e5d7;
-    --desktop-focus: #ffd0bb;
-    --muted-ink: #c3aaa0;
-    --ruby: #f58f7f;
-    --seam: #6b5148;
+    --paper: #171422;
+    --ink: #fff0dc;
+    --desktop-focus: #ffce83;
+    --muted-ink: #cec2d2;
+    --amber: #f7be75;
+    --seam: #5b506c;
     --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    --desktop-display: Cinzel, Georgia, serif;
+    --taskbar-height: clamp(6rem, 9.85vw, 13.375rem);
     display: flex;
     flex-direction: column;
     min-height: 100svh;
     overflow-x: clip;
     color: var(--ink);
-    background: #0a0607;
+    background: #0c0a14;
   }
 
   .desktop :focus-visible {
@@ -235,85 +190,14 @@ const shortcuts = [...folders, doom];
   }
 
   .desktop ::selection {
-    background: #7d3036;
-    color: #fff5e9;
-  }
-
-  .system-panel,
-  .taskbar {
-    display: flex;
-    align-items: center;
-    gap: clamp(0.65rem, 1.5vw, 1.7rem);
-    min-height: 2.75rem;
-    padding: 0.25rem clamp(0.8rem, 2.4vw, 2.5rem);
-    background: #140c0d;
-    color: var(--muted-ink);
-    font: 0.8rem / 1.3 var(--mono);
-  }
-
-  .system-panel {
-    border-bottom: 1px solid var(--seam);
-  }
-
-  .system-panel nav {
-    display: flex;
-    align-items: center;
-    gap: 0.15rem;
-  }
-
-  .system-panel a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.25rem;
-    padding-inline: 0.75rem;
-  }
-
-  .system-panel a:is(:hover, [aria-current]) {
+    background: #604067;
     color: var(--ink);
-    background: #321619;
-  }
-
-  .system-panel a[aria-current] {
-    box-shadow: inset 0 -2px #b85157;
-  }
-
-  .terminal-mark {
-    color: var(--ruby);
-    font-weight: 700;
-    font-size: 1rem;
-  }
-
-  .rss {
-    margin-left: auto;
-  }
-
-  .parallax-toggle:not([hidden]) {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-height: 2.25rem;
-    padding-inline: 0.5rem;
-    border: 1px solid var(--seam);
-    color: var(--ink);
-    cursor: pointer;
-  }
-
-  .parallax-toggle::after {
-    color: var(--muted-ink);
-    content: 'Off' / '';
-  }
-
-  .parallax-toggle[aria-pressed='true']::after {
-    color: var(--ruby);
-    content: 'On' / '';
-  }
-
-  .parallax-toggle:is(:hover, [aria-pressed='true']) {
-    background: #321619;
   }
 
   .workspace {
-    --wallpaper-scrim: linear-gradient(90deg, #08040660, transparent 52%);
+    --stage-height: max(35rem, calc(100svh - var(--taskbar-height)));
+    --scene-height: calc(var(--stage-height) + var(--taskbar-height));
+    --wallpaper-scrim: linear-gradient(90deg, #0e0b20a6, #0e0b2040 43%, transparent 68%);
     touch-action: pan-y pinch-zoom;
     isolation: isolate;
     position: relative;
@@ -324,71 +208,51 @@ const shortcuts = [...folders, doom];
     flex: 1;
     margin-inline: auto;
     padding-inline: clamp(0.5rem, 3vw, 3rem);
+    background: #0e0b16;
+  }
+
+  .workspace::before {
+    position: absolute;
+    z-index: -2;
+    inset: 0 0 auto;
+    height: var(--scene-height);
     background:
       var(--wallpaper-scrim),
-      var(--wallpaper) center center / cover no-repeat;
+      var(--wallpaper) var(--wallpaper-position, center) / cover no-repeat;
+    content: '';
   }
 
   .desktop-stage {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    height: max(29rem, calc(100svh - 5.75rem));
-    padding-block: clamp(1.75rem, 10svh, 6rem) 1rem;
-  }
-
-  .intro {
-    align-self: start;
-    padding-bottom: 0.85rem;
-    text-align: center;
-  }
-
-  .intro h1 {
-    font:
-      400 clamp(3.15rem, 7.5vw, 6rem) / 0.98 'UnifrakturMaguntia',
-      Georgia,
-      serif;
-    letter-spacing: -0.035em;
-    text-shadow:
-      0 2px 18px #070305,
-      0 0 42px #070305;
-  }
-
-  .intro p {
-    max-width: 54ch;
-    margin: 0.85rem auto 0;
-    color: var(--muted-ink);
-    font-size: clamp(1rem, 1.42vw, 1.15rem);
-    line-height: 1.55;
-    text-shadow:
-      0 1px 8px #070305,
-      0 2px 12px #070305;
+    grid-template-rows: minmax(0, 1fr);
+    height: var(--stage-height);
+    padding-block: 0.5rem 1.5rem;
   }
 
   .shortcuts {
-    --slot-columns: 9;
-    --slot-rows: 5;
+    --slot-columns: 14;
+    --slot-rows: 8;
     position: relative;
     display: grid;
     grid-template-columns: repeat(var(--slot-columns), minmax(0, 1fr));
     grid-template-rows: repeat(var(--slot-rows), minmax(0, 1fr));
     align-self: stretch;
-    container-type: size;
     pointer-events: none;
   }
 
   .shortcuts [data-folder='about'] {
-    --slot-column: 3;
-    --slot-row: 3;
-  }
-
-  .shortcuts [data-folder='posts'] {
-    --slot-column: 5;
+    --slot-column: 2;
     --slot-row: 2;
   }
 
+  .shortcuts [data-folder='posts'] {
+    --slot-column: 3;
+    --slot-row: 1;
+  }
+
   .shortcuts [data-folder='doom'] {
-    --slot-column: 7;
-    --slot-row: 3;
+    --slot-column: 4;
+    --slot-row: 2;
   }
 
   .shortcuts a,
@@ -400,15 +264,17 @@ const shortcuts = [...folders, doom];
 
   .shortcuts a {
     display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
     place-items: center;
-    align-content: center;
-    gap: 0.4rem;
+    gap: 0.28rem;
     width: min(100%, 7.5rem);
-    min-height: min(100%, 3rem);
+    height: min(100%, 7rem);
     padding: 0.2rem 0;
     border: 1px solid transparent;
     text-align: center;
-    font: 600 0.82rem / 1.15 var(--mono);
+    font:
+      600 0.84rem / 1.15 var(--font-ibm-plex-sans),
+      sans-serif;
     pointer-events: auto;
     text-shadow:
       0 2px 4px #070305,
@@ -416,22 +282,32 @@ const shortcuts = [...folders, doom];
   }
 
   .shortcuts a:is(:hover, :focus-visible):not([data-icon-dragging]) {
-    border-color: #92695e;
-    background: #211315cc;
+    border-color: #8b789e;
+    background: #211b3399;
   }
 
   .shortcut-art {
-    width: min(82%, 4.9rem, calc(100cqh / var(--slot-rows) - 1.65rem));
-    aspect-ratio: 1;
+    width: min(89%, 5rem);
+    height: 100%;
     object-fit: contain;
-    filter: drop-shadow(0 0.35rem 0.45rem #070305);
+    filter: drop-shadow(0 0.35rem 0.45rem #06040f);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .shortcut-art {
+      transition: transform 180ms ease-out;
+    }
+
+    .shortcuts a:is(:hover, :focus-visible):not([data-icon-dragging]) .shortcut-art {
+      transform: translateY(-3px);
+    }
   }
 
   .slot-preview {
     width: min(100%, 7.5rem);
     height: min(100%, 6rem);
     border: 1px dashed var(--desktop-focus);
-    background: #36202699;
+    background: #34274ca6;
     pointer-events: none;
   }
 
@@ -445,7 +321,7 @@ const shortcuts = [...folders, doom];
   }
 
   .shortcuts:has([data-icon-dragging]) {
-    z-index: 3;
+    z-index: 4;
   }
 
   .shortcuts [data-icon-dragging] {
@@ -470,27 +346,36 @@ const shortcuts = [...folders, doom];
   }
 
   .workspace :global([data-window='doom']) {
-    width: min(100%, 56rem);
+    --doom-screen-height: max(
+      12rem,
+      calc(
+        100svh - var(--taskbar-height) - var(--doom-top, 0px) - var(--crest) - var(--sill) - 3.5rem
+      )
+    );
+    width: 100%;
+    max-width: min(56rem, calc(var(--doom-screen-height) * 1.5 + 2 * var(--rail)));
   }
 
   @media (width > 49rem) {
     .desktop[data-enhanced] .workspace :global([data-window]) {
+      --folder-inset: clamp(1.25rem, 4vw, 5rem);
       position: absolute;
-      top: clamp(1.25rem, 6vh, 5rem);
-      left: clamp(1.25rem, 8vw, 8rem);
-      width: min(calc(100% - 2.5rem), 39rem);
+      top: calc(var(--stage-height) * 0.29);
+      left: var(--folder-inset);
+      width: min(calc(50% - var(--folder-inset) - 0.5rem), 42rem);
     }
 
     .desktop[data-enhanced] .workspace :global([data-window='posts']) {
       left: auto;
-      right: clamp(1.25rem, 8vw, 8rem);
-      top: clamp(2.5rem, 14vh, 9rem);
+      right: var(--folder-inset);
     }
 
     .desktop[data-enhanced] .workspace :global([data-window='doom']) {
+      --doom-top: clamp(1.25rem, 6vh, 5rem);
+      top: var(--doom-top);
       left: 0;
       right: 0;
-      width: min(calc(100% - 2rem), 56rem);
+      width: calc(100% - 2rem);
       margin-inline: auto;
     }
   }
@@ -499,28 +384,31 @@ const shortcuts = [...folders, doom];
     margin-top: 1.25rem;
   }
 
+  .workspace :global([data-window='doom'] > details) {
+    container-type: inline-size;
+  }
+
   iframe {
     display: block;
     width: 100%;
-    height: clamp(22rem, calc(100svh - 12rem), 38rem);
+    height: auto;
+    aspect-ratio: 3 / 2;
+    min-height: calc(56.25cqw + 2.35rem);
     border: 0;
     background: #191516;
   }
 
   .about-body {
-    padding: clamp(1.15rem, 3vw, 2rem);
+    padding: 1.1rem clamp(1.15rem, 3vw, 2rem);
   }
 
-  .about-body h2 {
-    font:
-      400 clamp(2.5rem, 4vw, 3.25rem) / 1 'UnifrakturMaguntia',
-      Georgia,
-      serif;
+  .about-body h1 {
+    font: 500 clamp(1.7rem, 4vw, 3rem) / 1.1 var(--desktop-display);
   }
 
   .bio {
     max-width: 51ch;
-    margin: 0.9rem 0 1.45rem;
+    margin: 0.65rem 0 1rem;
     color: var(--muted-ink);
     line-height: 1.55;
   }
@@ -532,12 +420,12 @@ const shortcuts = [...folders, doom];
     gap: clamp(0.65rem, 1.6vw, 1.2rem);
     padding: 0.5rem;
     border: 1px solid var(--seam);
-    background: #2c1519;
+    background: #221b30;
   }
 
   .project:hover,
   .files a:hover {
-    background: #42232a;
+    background: #382a49;
   }
 
   .project img {
@@ -560,7 +448,7 @@ const shortcuts = [...folders, doom];
 
   .arrow {
     padding-inline: 0.4rem;
-    color: var(--ruby);
+    color: var(--amber);
   }
 
   .files {
@@ -568,7 +456,7 @@ const shortcuts = [...folders, doom];
   }
 
   .files li + li {
-    border-top: 1px solid #553837;
+    border-top: 1px solid #473d55;
   }
 
   .files a {
@@ -582,18 +470,18 @@ const shortcuts = [...folders, doom];
   .document {
     --size: 1.65rem;
     width: 1.28rem;
-    background: #482d2d;
-    border: 1px solid #a28072;
+    background: #372c49;
+    border: 1px solid #96829f;
   }
 
   .document::before {
     position: absolute;
     inset: 24% 21% auto;
     height: 1px;
-    background: #d7ae9a;
+    background: #ebc794;
     box-shadow:
-      0 5px #ac7c72,
-      0 10px #ac7c72;
+      0 5px #9986a9,
+      0 10px #9986a9;
     content: '';
   }
 
@@ -614,7 +502,7 @@ const shortcuts = [...folders, doom];
     gap: 0.5rem;
     padding: 0.45rem 1.1rem;
     border-top: 1px solid var(--seam);
-    background: #241214;
+    background: #211a30;
     color: var(--muted-ink);
     font-size: 0.85rem;
   }
@@ -628,122 +516,47 @@ const shortcuts = [...folders, doom];
     text-decoration: underline;
   }
 
-  .taskbar {
-    position: sticky;
-    z-index: 4;
-    bottom: 0;
-    min-height: 2.9rem;
-    border-top: 1px solid var(--seam);
-  }
-
-  .taskbar:has(.window-tasks[hidden]) {
-    position: static;
-  }
-
-  .session-path {
-    color: var(--ruby);
-    white-space: nowrap;
-  }
-
-  .window-tasks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-  }
-
-  .window-tasks button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 2.25rem;
-    padding: 0.3rem 0.6rem;
-    border: 1px solid #634740;
-    color: var(--ink);
-    background: #211315;
-  }
-
-  .window-tasks button:is(:hover, [aria-pressed='true']) {
-    background: #4a2228;
-  }
-
-  .window-tasks [data-minimized='true'] {
-    border-style: dashed;
-  }
-
-  .window-tasks[hidden],
-  .window-tasks button[hidden] {
-    display: none;
-  }
-
-  .taskbar .icon {
-    --size: 1.1rem;
-  }
-
   @media (width <= 49rem) {
+    .desktop {
+      --taskbar-height: 6rem;
+    }
+
     .workspace {
       padding-inline: 0.7rem;
-      background-position: 49% center;
+      --wallpaper-position: 73% center;
+      --wallpaper-scrim: linear-gradient(#0d0a19ba, #0d0a1920 48%, #0d0a19a6);
     }
 
     .desktop-stage {
-      padding-top: clamp(2.5rem, 9svh, 4rem);
-    }
-
-    .intro h1 {
-      font-size: clamp(3rem, 11.1vw, 4.9rem);
-    }
-
-    .intro p {
-      max-width: 32ch;
-      margin: 0.6rem auto 0;
+      height: clamp(14rem, 30svh, 17rem);
     }
 
     .shortcuts {
-      --slot-columns: 5;
+      --slot-columns: 6;
       --slot-rows: 4;
     }
 
     .shortcuts a {
-      font-size: clamp(0.68rem, 2.55vw, 0.82rem);
+      font-size: clamp(0.64rem, 2.75vw, 0.82rem);
     }
 
     .shortcuts [data-folder='about'] {
-      --slot-column: 1;
+      --slot-column: 2;
+      --slot-row: 4;
     }
 
     .shortcuts [data-folder='posts'] {
       --slot-column: 3;
+      --slot-row: 3;
     }
 
     .shortcuts [data-folder='doom'] {
-      --slot-column: 5;
+      --slot-column: 4;
+      --slot-row: 4;
     }
 
     .workspace :global([data-window]) {
       grid-column: 1;
-    }
-
-    .taskbar {
-      flex-wrap: wrap;
-    }
-  }
-
-  @media (width <= 24rem) {
-    .system-panel {
-      gap: 0.35rem;
-    }
-
-    .system-panel a {
-      padding-inline: 0.5rem;
-    }
-
-    .session-path {
-      display: none;
-    }
-
-    .window-tasks button {
-      padding-inline: 0.35rem;
-      font-size: 0.71rem;
     }
   }
 </style>

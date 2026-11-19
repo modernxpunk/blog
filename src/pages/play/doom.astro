@@ -36,4 +36,8 @@ import socialImage from '@/assets/doom/infernal-basin-social.jpg';
   noscript p {
     padding: 0.75rem 0.85rem;
   }
+
+  :global(body:has([data-game-embedded]) astro-dev-toolbar) {
+    display: none;
+  }
 </style>

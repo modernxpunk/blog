@@ -1,0 +1,70 @@
+---
+import tracery from '@/assets/desktop/crimson-tracery.webp';
+---
+
+<svg class="carving-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <image
+      id="dock-relief"
+      href={tracery.src}
+      y="18"
+      width={tracery.width}
+      height={tracery.height}
+    />
+    <linearGradient id="dock-ruby" x2="0" y2="1">
+      <stop stop-color="#ffc7a6" />
+      <stop offset=".32" stop-color="#e46a59" />
+      <stop offset=".72" stop-color="#a13139" />
+      <stop offset="1" stop-color="#f19376" />
+    </linearGradient>
+    <symbol id="dock-start-portal" viewBox="0 18 166 214" preserveAspectRatio="none">
+      <use href="#dock-relief" />
+    </symbol>
+    <symbol id="dock-start-vine" viewBox="166 18 203 214" preserveAspectRatio="none">
+      <use href="#dock-relief" />
+    </symbol>
+    <symbol id="dock-app-vine" viewBox="0 0 195 214" preserveAspectRatio="none">
+      <svg y="129" width="195" height="85" viewBox="130 270 195 85">
+        <use href="#dock-relief" />
+      </svg>
+    </symbol>
+    <symbol id="dock-keystone" viewBox="776 18 620 214" preserveAspectRatio="none">
+      <use href="#dock-relief" />
+    </symbol>
+    <symbol id="dock-east-arcade" viewBox="1396 18 526 214" preserveAspectRatio="none">
+      <use href="#dock-relief" />
+    </symbol>
+    <symbol id="dock-status-portal" viewBox="1922 18 250 214" preserveAspectRatio="none">
+      <use href="#dock-relief" />
+    </symbol>
+
+    <!-- Each cut ends on the axis of a pier. Adjacent half-profiles form a single shaft. -->
+    <symbol id="dock-vault" viewBox="532 132 90 100" preserveAspectRatio="none">
+      <use href="#dock-relief" />
+    </symbol>
+    <symbol id="dock-quatrefoil" viewBox="622 132 69 100" preserveAspectRatio="none">
+      <use href="#dock-relief" />
+    </symbol>
+    <path id="dock-recess" d="M12 105V78Q12 49 47 38Q81 50 81 79V105L79 108H14Z" />
+    <pattern
+      id="dock-lamplight"
+      width="1"
+      height="1"
+      viewBox="90 232 36 41"
+      preserveAspectRatio="none"
+    >
+      <use href="#dock-relief" />
+    </pattern>
+    <symbol id="dock-app-vault" viewBox="0 0 90 123" preserveAspectRatio="none">
+      <use href="#dock-recess" fill="#260a13" stroke="#260a13" stroke-width="2" />
+      <use href="#dock-recess" fill="url(#dock-lamplight)" opacity=".55" />
+      <use href="#dock-relief" y="-232" />
+    </symbol>
+  </defs>
+</svg>
+<style>
+  .carving-defs {
+    position: absolute;
+    pointer-events: none;
+  }
+</style>

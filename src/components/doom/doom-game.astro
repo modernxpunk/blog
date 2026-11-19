@@ -976,6 +976,76 @@ const weaponSlots = [
     }
   }
 
+  [data-game-embedded] {
+    --hud-height: max(2.35rem, calc(100dvh - 56.25vw));
+    display: grid;
+    grid-template: minmax(0, 1fr) var(--hud-height) / minmax(0, 1fr);
+    height: 100dvh;
+    max-width: none;
+    border: 0;
+    position: relative;
+  }
+
+  [data-game-embedded] > :is(.viewport, .hud) {
+    grid-area: auto;
+    align-self: stretch;
+    min-height: 0;
+    width: 100%;
+  }
+
+  [data-game-embedded] [data-game-view] {
+    height: 100%;
+  }
+
+  [data-game-embedded]
+    :is(
+      .instructions,
+      .touch-controls,
+      .game-toolbar,
+      .telemetry,
+      [href='#doom-controls'],
+      [data-game-pause],
+      [data-game-map-toggle]
+    ) {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    [data-game-embedded][data-game-state='playing']:not(:has(.automap:not([hidden]))) {
+      > .touch-controls {
+        display: grid;
+        position: absolute;
+        z-index: 1;
+        inset: auto 0 var(--hud-height);
+        grid-area: auto;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0.2rem;
+        padding: 0.35rem;
+      }
+
+      .touch-controls :is(button, select) {
+        padding-inline: 0.2rem;
+        background: #191716c9;
+      }
+
+      .touch-weapon {
+        grid-column: span 3;
+        gap: 0.2rem;
+      }
+
+      :is([data-game-pause], [data-game-map-toggle]) {
+        display: block;
+        position: absolute;
+        inset: 0.35rem 0.35rem auto auto;
+        background: #191716c9;
+      }
+
+      [data-game-map-toggle] {
+        right: 4rem;
+      }
+    }
+  }
+
   .telemetry {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

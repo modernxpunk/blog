@@ -1,0 +1,5 @@
+{
+  "source": "User-supplied Gothic taskbar artwork, codex-clipboard-8bed2944-a4a5-452a-b7b8-4c511bcf01d5.png",
+  "processing": "Cropped the 2172 × 214 facade at (0, 258). Masked the upper silhouette and the lettering inside both plaques. Exported with alpha. The interface supplies the live labels and icons.",
+  "geometry": "The unscaled carving coordinates, shared vaults, shaft, courses and compact bust contour are defined in src/components/dock-carvings.astro."
+}

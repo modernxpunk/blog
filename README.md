@@ -71,8 +71,8 @@ mockups.
 
 Build with `pnpm build` and serve `dist/`. Set `site` in `astro.config.mjs` to the
 public URL when changing domains. After publishing, run `pnpm smoke:public` to
-check that the public homepage, blog index, DOOM article, RSS, robots file, and sitemap serve
-direct HTTP 200 responses. Pass a URL as an argument to check another host.
+check that the public homepage, blog index, DOOM article and game, RSS, robots
+file, and sitemap serve direct HTTP 200 responses. Pass a URL to check another host.
 Enable Dependabot alerts and security updates and require the `Checks` job in
 GitHub branch rules.
 

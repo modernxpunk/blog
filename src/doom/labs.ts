@@ -514,7 +514,7 @@ function mountLab(root: HTMLElement) {
       if (chapter === 7) syncPerformance();
       else if (!inView) pauseSteps();
     });
-    observer.observe(chapter === 7 ? canvas('chart') : root);
+    observer.observe(root);
     document.addEventListener(
       'visibilitychange',
       () => {

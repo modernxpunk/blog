@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="856" viewBox="37 0 1152 856">
+  <defs>
+    <linearGradient id="edge" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#ffe4af"/>
+      <stop offset=".27" stop-color="#ffb361"/>
+      <stop offset=".8" stop-color="#ed7151"/>
+      <stop offset="1" stop-color="#eb545a" stop-opacity=".3"/>
+    </linearGradient>
+    <!-- Follow the enamel side of the ribs, including the cusps below each ruby. -->
+    <path id="ribs" d="M360 718H235Q156 705 156 639V594Q162 404 297 332Q350 305 386 313Q391 343 418 363Q439 346 449 313Q488 307 540 334Q676 412 682 590V641Q682 699 612 718H478 M925 718H859Q795 707 795 644V577Q799 453 887 401Q930 374 955 384Q969 390 976 413Q984 391 998 385Q1022 379 1063 401Q1144 450 1145 568V641Q1145 703 1087 718H1020"/>
+  </defs>
+  <g fill="none" stroke-linecap="round">
+    <use href="#ribs" stroke="#ff623a" stroke-width="14" opacity=".17"/>
+    <use href="#ribs" stroke="url(#edge)" stroke-width="4"/>
+  </g>
+</svg>

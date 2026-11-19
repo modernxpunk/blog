@@ -1,14 +1,16 @@
 ---
-import frame from '@/assets/desktop/victorian-window-frame.webp';
+import frame from '@/assets/desktop/cathedral-window-frame.webp';
+import crest from '@/assets/desktop/window-arch-crest.webp';
+import leftCorner from '@/assets/desktop/window-arch-left.webp';
+import rightCorner from '@/assets/desktop/window-arch-right.webp';
 
 interface Props {
   id: string;
   name: string;
   open?: boolean;
-  nativeFallback?: boolean;
 }
 
-const { id, name, open = true, nativeFallback = false } = Astro.props;
+const { id, name, open = true } = Astro.props;
 ---
 
 <section
@@ -16,9 +18,16 @@ const { id, name, open = true, nativeFallback = false } = Astro.props;
   data-window={id}
   data-window-state={open ? 'open' : 'closed'}
   aria-label={name}
-  hidden={!open && !nativeFallback}
+  hidden={!open}
   style={`--window-frame: url(${frame.src})`}
 >
+  <div class="window-crown" aria-hidden="true">
+    <div class="crown-tracery">
+      <img src={leftCorner.src} alt="" />
+      <img src={crest.src} alt="" />
+      <img src={rightCorner.src} alt="" />
+    </div>
+  </div>
   <header
     class="titlebar"
     data-window-bar
@@ -51,39 +60,80 @@ const { id, name, open = true, nativeFallback = false } = Astro.props;
 
 <style>
   .window {
-    --rail: clamp(0.82rem, 2.3vw, 1.4rem);
-    --crest: clamp(2.1rem, 4.2vw, 3rem);
-    --sill: clamp(1.05rem, 2.5vw, 1.65rem);
+    --rail: clamp(1.15rem, 3.3vw, 1.95rem);
+    --crest: clamp(2.55rem, 4.75vw, 3.4rem);
+    --sill: clamp(1.45rem, 3.7vw, 2.1rem);
+    --title-surface: #242034;
+    --frame-finish: drop-shadow(0 8px 10px #080611e0) brightness(0.8);
     position: relative;
     z-index: 1;
     min-width: 0;
     isolation: isolate;
     padding: 0 var(--rail) var(--sill);
-    background: linear-gradient(var(--paper), var(--paper)) center / calc(100% - var(--rail))
-      calc(100% - var(--sill)) no-repeat;
-    color: var(--ink, #f0e1d1);
+    background: linear-gradient(var(--paper, #171422) 0 0) center calc(var(--crest) * 0.78) /
+      calc(100% - var(--rail) * 1.1) calc(100% - var(--crest) * 0.78 - var(--sill) * 0.64) no-repeat;
+    color: var(--ink, #f3e8d9);
     color-scheme: dark;
   }
 
-  .window::before {
+  .window::before,
+  .window-crown {
     position: absolute;
     z-index: 1;
-    inset: 0;
+    pointer-events: none;
+    filter: var(--frame-finish);
+  }
+
+  .window::before {
+    inset: var(--crest) 0 0;
     border-style: solid;
     border-color: transparent;
-    border-width: var(--crest) calc(var(--rail) * 2.7) var(--sill) calc(var(--rail) * 4.9);
-    border-image: var(--window-frame) 82 115 77 208 stretch;
-    pointer-events: none;
-    filter: drop-shadow(0 5px 5px #070305d9) brightness(0.78);
+    border-width: 0 calc(var(--rail) * 2) var(--sill);
+    border-image: var(--window-frame) 224 262 188 262 stretch;
+    mask-image: linear-gradient(transparent, #000 0.4rem);
     content: '';
   }
 
-  .window[data-window-active] {
-    z-index: 2;
+  .window-crown {
+    inset: 0 0 auto;
+    height: var(--crest);
+    container-type: inline-size;
   }
 
-  .window[data-window-active]::before {
-    filter: drop-shadow(0 7px 6px #070305e6);
+  .crown-tracery {
+    /* The three fixed pieces together are 4.38 sprite heights wide. */
+    --art-height: min(calc(var(--crest) * 1.22), calc((100cqi - 2 * var(--rail)) / 4.4));
+    position: absolute;
+    /* Register the gargoyles' column centers to the shafts in the existing side rails. */
+    inset-inline: calc(var(--rail) * 0.77 - var(--art-height) * 0.19);
+    bottom: calc(var(--art-height) * -0.185);
+    height: var(--art-height);
+    display: grid;
+    grid-template: 100% / auto 1fr auto 1fr auto;
+  }
+
+  .crown-tracery img {
+    grid-row: 1;
+    width: auto;
+    max-width: none;
+    height: 100%;
+  }
+
+  .crown-tracery::before,
+  .crown-tracery::after {
+    content: '';
+    grid-area: 1 / 2;
+    background: url('../assets/desktop/window-arch-repeat.webp') right / auto 100% repeat-x;
+  }
+
+  .crown-tracery::after {
+    grid-column: 4;
+    transform: scaleX(-1);
+  }
+
+  .window[data-window-active] {
+    --title-surface: #35304a;
+    --frame-finish: drop-shadow(0 12px 14px #080611e8);
   }
 
   .window[hidden],
@@ -95,18 +145,17 @@ const { id, name, open = true, nativeFallback = false } = Astro.props;
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: calc(var(--crest) + 0.32rem) 0.8rem 0.4rem;
-    border-bottom: 1px solid #5a3b35;
-    background: linear-gradient(to bottom, transparent var(--crest), #210f13 var(--crest));
-    color: #eedace;
-    font:
-      600 1rem / 1.2 Georgia,
-      serif;
-  }
-
-  [data-window-active] > .titlebar {
-    background: linear-gradient(to bottom, transparent var(--crest), #321619 var(--crest));
+    gap: 0.64rem;
+    padding: calc(var(--crest) + 0.25rem) 0.72rem 0.25rem;
+    border-bottom: 1px solid var(--seam, #625775);
+    background: linear-gradient(
+      to bottom,
+      transparent var(--crest),
+      var(--title-surface) var(--crest),
+      #211d30
+    );
+    color: #f3e8d9;
+    font: 600 0.93rem / 1.25 var(--font-ibm-plex-sans, system-ui, sans-serif);
   }
 
   summary.titlebar {
@@ -119,48 +168,54 @@ const { id, name, open = true, nativeFallback = false } = Astro.props;
   }
 
   .titlebar :global(.icon) {
-    --size: 1rem;
+    --size: 1.18rem;
   }
 
   .titlebar:focus-visible {
-    outline: 2px solid var(--desktop-focus, #ffd2be);
+    outline: 2px solid var(--desktop-focus, #ffce83);
     outline-offset: -3px;
     z-index: 2;
   }
 
   .window-controls button:focus-visible {
-    outline: 2px solid var(--desktop-focus, #ffd2be);
+    outline: 2px solid var(--desktop-focus, #ffce83);
     outline-offset: 1px;
   }
 
   .window-controls {
-    position: absolute;
-    z-index: 3;
-    top: calc(var(--crest) / 2);
-    right: 0.15rem;
     display: flex;
-    gap: 0.38rem;
-    transform: translateY(-50%);
+    flex: none;
+    gap: 0.28rem;
+    margin-inline-start: auto;
   }
 
   .window-controls button,
   .summary-marker {
     position: relative;
-    width: 2rem;
-    height: 2rem;
-    border: 1px solid #be9d98;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at 50% 27%, #63343b, #2d131b 47%, #10090e 77%);
-    color: #fff1e4;
+    width: 2.15rem;
+    height: 2.15rem;
+    border: 1px solid #786b89;
+    border-radius: 0.18rem;
+    background: linear-gradient(#4b415c, #282137);
+    color: #f7e8d9;
     box-shadow:
-      inset 0 0 0 2px #170b11,
-      inset 0 1px 0 3px #77575b,
-      0 2px 4px #080406;
+      inset 0 1px #ad9bb844,
+      0 2px 3px #080611b3;
+  }
+
+  .window-controls [data-window-close] {
+    border-color: #93616d;
+    background: linear-gradient(#694154, #3a2637);
   }
 
   .window-controls button:hover {
-    background: radial-gradient(ellipse at 50% 27%, #a1535b, #4d1d27 47%, #14090e 77%);
-    border-color: #f2c9b8;
+    background: linear-gradient(#655776, #3d314f);
+    border-color: #baabc9;
+  }
+
+  .window-controls [data-window-close]:hover {
+    border-color: #e09b9b;
+    background: linear-gradient(#8a5063, #573243);
   }
 
   .window-controls button::before,
@@ -216,10 +271,6 @@ const { id, name, open = true, nativeFallback = false } = Astro.props;
   }
 
   @media (pointer: coarse) {
-    .window-controls {
-      top: max(1.45rem, var(--crest) / 2);
-    }
-
     .window-controls button {
       width: 2.75rem;
       height: 2.75rem;

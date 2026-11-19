@@ -1,29 +1,47 @@
-import { animateWindow, windowFrame } from './window-motion';
-
-type WindowState = 'open' | 'minimized' | 'closed';
+import { mountDock } from './dock';
+import { animateWindow, windowFrame, type WindowState } from './window-motion';
 
 export function mountDesktop(desktop: HTMLElement) {
   const workspace = desktop.querySelector<HTMLElement>('.workspace')!;
   const taskbar = desktop.querySelector<HTMLElement>('.taskbar')!;
   const tasks = taskbar.querySelector<HTMLElement>('.window-tasks')!;
+  const setTaskOpen = mountDock(taskbar);
+  const start = taskbar.querySelector<HTMLButtonElement>('[data-start-button]');
+  const menuId = start?.getAttribute('popovertarget');
+  const menu = menuId ? desktop.ownerDocument.getElementById(menuId) : null;
   const wide = matchMedia('(width > 49rem)');
+  const windows = [...workspace.querySelectorAll<HTMLElement>('[data-window]')];
+  const windowOrder = [...windows];
   let active: HTMLElement | undefined;
+
+  function positionStartMenu() {
+    if (!start || !menu?.matches(':popover-open')) return;
+    const maxLeft = Math.max(8, innerWidth - menu.getBoundingClientRect().width - 8);
+    menu.style.left = `${Math.max(8, Math.min(start.getBoundingClientRect().left, maxLeft))}px`;
+  }
+
+  menu?.addEventListener('toggle', positionStartMenu);
+  globalThis.addEventListener('resize', positionStartMenu);
 
   function taskFor(window: HTMLElement) {
     return tasks.querySelector<HTMLButtonElement>(`[data-window-task="${window.dataset.window}"]`)!;
   }
 
-  function activate(window?: HTMLElement) {
+  function activate(window?: HTMLElement, raise = true) {
     if (active === window) return;
     if (active) taskFor(active).setAttribute('aria-pressed', 'false');
     active?.removeAttribute('data-window-active');
     active = window;
     if (!window) return;
+    if (raise) {
+      windowOrder.splice(windowOrder.indexOf(window), 1);
+      windowOrder.push(window);
+      windowOrder.forEach((item, index) => (item.style.zIndex = String(index + 1)));
+    }
     window.setAttribute('data-window-active', '');
     taskFor(window).setAttribute('aria-pressed', 'true');
   }
 
-  const windows = [...workspace.querySelectorAll<HTMLElement>('[data-window]')];
   for (const window of windows) {
     const id = window.dataset.window;
     const shortcut = workspace.querySelector<HTMLAnchorElement>(`[data-folder="${id}"]`)!;
@@ -57,6 +75,12 @@ export function mountDesktop(desktop: HTMLElement) {
         if (state === 'open') {
           activate(window);
           bar.focus({ preventScroll: wide.matches });
+          if (!animation && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            bar.animate?.([{ filter: 'brightness(1.55)' }, { filter: 'brightness(1)' }], {
+              duration: 260,
+              easing: 'ease-out',
+            });
+          }
         }
         return;
       }
@@ -67,12 +91,11 @@ export function mountDesktop(desktop: HTMLElement) {
       animation = undefined;
       state = next;
       window.dataset.windowState = next;
-      task.hidden = next === 'closed';
+      setTaskOpen(task, next !== 'closed');
       task.dataset.minimized = String(next === 'minimized');
-      tasks.hidden = !tasks.querySelector('button:not([hidden])');
       const opening = next === 'open';
       if (opening) {
-        if (previous === 'closed') launcher = origin;
+        if (previous === 'closed') launcher = (origin.closest('[popover]') && start) || origin;
         window.hidden = false;
         window.inert = false;
         move(x, y);
@@ -80,9 +103,17 @@ export function mountDesktop(desktop: HTMLElement) {
         bar.focus({ preventScroll: wide.matches });
       } else {
         if (window === active)
-          activate(windows.find((other) => other.dataset.windowState === 'open'));
+          activate(
+            windowOrder.findLast((other) => other.dataset.windowState === 'open'),
+            false,
+          );
+        const launcherWindow = launcher.closest('[data-window]');
         const trigger =
-          launcher.getClientRects().length && !launcher.closest('[inert]') ? launcher : shortcut;
+          launcher.getClientRects().length &&
+          !launcher.closest('[inert]') &&
+          (!launcherWindow || launcherWindow === active)
+            ? launcher
+            : shortcut;
         (next === 'minimized' ? task : trigger).focus({ preventScroll: true });
         window.inert = true;
       }
@@ -91,9 +122,8 @@ export function mountDesktop(desktop: HTMLElement) {
         new CustomEvent('desktop-window-state', { bubbles: true, detail: { state } }),
       );
 
-      const source =
-        next === 'minimized' || previous === 'minimized' ? task : opening ? origin : undefined;
-      const transition = animateWindow(window, opening, source, interrupted);
+      const source = next === 'minimized' || previous === 'minimized' ? task : launcher;
+      const transition = animateWindow(window, next, source, interrupted);
       if (!transition) {
         window.hidden = !opening;
         return;
@@ -113,9 +143,13 @@ export function mountDesktop(desktop: HTMLElement) {
     bar.hidden = false;
     window.hidden = state !== 'open';
     window.inert = state !== 'open';
-    task.hidden = state === 'closed';
-    if (id !== 'doom') shortcut.setAttribute('aria-label', `Open ${task.textContent!.trim()}`);
-    const launchers = workspace.querySelectorAll<HTMLAnchorElement>(`[data-window-open="${id}"]`);
+    setTaskOpen(task, state !== 'closed');
+    if (id !== 'doom')
+      shortcut.setAttribute(
+        'aria-label',
+        `Open ${task.getAttribute('aria-label') ?? task.textContent!.trim()}`,
+      );
+    const launchers = desktop.querySelectorAll<HTMLAnchorElement>(`[data-window-open="${id}"]`);
     for (const button of [shortcut, ...launchers]) {
       button.addEventListener('click', (event) => {
         if (
@@ -128,6 +162,7 @@ export function mountDesktop(desktop: HTMLElement) {
           return;
         event.preventDefault();
         setState('open', button);
+        button.closest<HTMLElement>('[popover]')?.hidePopover();
       });
     }
     task.addEventListener('click', () => setState(window === active ? 'minimized' : 'open'));
@@ -137,8 +172,16 @@ export function mountDesktop(desktop: HTMLElement) {
     window
       .querySelector('[data-window-close]')!
       .addEventListener('click', () => setState('closed'));
-    window.addEventListener('pointerdown', () => activate(window));
-    window.addEventListener('focusin', () => activate(window));
+    const bringForward = () => {
+      if (state === 'open') activate(window);
+    };
+    window.addEventListener('pointerdown', bringForward);
+    window.addEventListener('focusin', bringForward);
+    const frame = window.querySelector('iframe');
+    frame?.addEventListener('load', () => {
+      frame.contentDocument?.addEventListener('pointerdown', bringForward);
+      frame.contentDocument?.addEventListener('focusin', bringForward);
+    });
 
     bar.addEventListener('pointerdown', (event) => {
       if (
@@ -177,8 +220,15 @@ export function mountDesktop(desktop: HTMLElement) {
       move(x + dx * step, y + dy * step);
     });
     globalThis.addEventListener('resize', () => move(x, y));
+
+    if (shortcut.hash) {
+      const openFragment = () => {
+        if (location.hash === shortcut.hash) setState('open');
+      };
+      globalThis.addEventListener('hashchange', openFragment);
+      openFragment();
+    }
   }
 
-  tasks.hidden = !tasks.querySelector('button:not([hidden])');
-  activate(windows.find((window) => window.dataset.windowState === 'open'));
+  if (!active) activate(windows.find((window) => window.dataset.windowState === 'open'));
 }

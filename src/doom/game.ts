@@ -37,6 +37,7 @@ export function mountGame(root: HTMLElement) {
   const get = <T extends HTMLElement | SVGElement = HTMLElement>(name: string) =>
     root.querySelector<T>(`[data-game-${name}]`)!;
   const windowed = root.hasAttribute('data-game-windowed');
+  const embedded = windowed && window.parent !== window;
   const viewport = get('viewport');
   const canvas = get<HTMLCanvasElement>('view');
   const overlay = get('overlay');
@@ -73,6 +74,10 @@ export function mountGame(root: HTMLElement) {
   const automap = get('automap');
   const automapView = get<HTMLCanvasElement>('automap-view');
   const mapToggle = get<HTMLButtonElement>('map-toggle');
+  if (embedded) {
+    root.dataset.gameEmbedded = '';
+    viewport.append(pauseButton, mapToggle);
+  }
   const setAmmo = bindCounter('ammo');
   const setHealth = bindCounter('health');
   const setArmor = bindCounter('armor');
@@ -975,7 +980,7 @@ export function mountGame(root: HTMLElement) {
   });
   observer.observe(viewport);
   document.addEventListener('visibilitychange', () => document.hidden && pause(), options);
-  if (windowed && window.parent !== window) {
+  if (embedded) {
     window.addEventListener(
       'message',
       (event) => {

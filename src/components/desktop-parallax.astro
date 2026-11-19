@@ -1,30 +1,49 @@
 ---
-import sky from '../assets/desktop/gothic-sky.webp';
-import ruins from '../assets/desktop/gothic-ruins.webp';
-import foreground from '../assets/desktop/gothic-foreground.webp';
+import sky from '../assets/desktop/midnight-sky.webp';
+import mountains from '../assets/desktop/midnight-mountains.webp';
+import mist from '../assets/desktop/midnight-mist.webp';
+import towers from '../assets/desktop/midnight-towers.webp';
+import nave from '../assets/desktop/midnight-buttresses.webp';
+import facade from '../assets/desktop/midnight-rose-facade.webp';
+import arcade from '../assets/desktop/midnight-arcade.webp';
+import water from '../assets/desktop/midnight-reflections.webp';
+import rocks from '../assets/desktop/midnight-islets.webp';
+import foreground from '../assets/desktop/midnight-shore.webp';
 
-const layers = { sky, ruins, foreground };
+const layers = [
+  { name: 'sky', image: sky, depth: 0.04 },
+  { name: 'mountains', image: mountains, depth: 0.1 },
+  { name: 'mist', image: mist, depth: 0.17 },
+  { name: 'towers', image: towers, depth: 0.3 },
+  { name: 'nave', image: nave, depth: 0.35 },
+  { name: 'facade', image: facade, depth: 0.41 },
+  { name: 'arcade', image: arcade, depth: 0.47 },
+  { name: 'water', image: water, depth: 0.5, ground: true },
+  { name: 'rocks', image: rocks, depth: 0.75, ground: true },
+  { name: 'foreground', image: foreground, depth: 1, ground: true },
+];
 ---
 
-<div id="desktop-wallpaper" class="parallax" data-parallax aria-hidden="true">
-  {Object.entries(layers).map(([depth, image]) => (
-    <img data-depth={depth} src={image.src} width={image.width} height={image.height} alt="" />
+<div class="parallax" data-parallax aria-hidden="true">
+  {layers.map(({ name, image, depth, ground }) => (
+    <img
+      data-depth={name}
+      class:list={{ ground }}
+      style={`--depth: ${depth}`}
+      data-src={image.src}
+      width={image.width}
+      height={image.height}
+      alt=""
+      draggable="false"
+    />
   ))}
 </div>
 
 <script>
   const scene = document.querySelector<HTMLElement>('[data-parallax]');
   const workspace = scene?.parentElement;
-  const toggle = document.querySelector<HTMLButtonElement>('[data-parallax-toggle]');
-  if (scene && workspace && toggle) {
+  if (scene && workspace) {
     const images = [...scene.querySelectorAll('img')];
-    let preference: string | null = null;
-    let enabled = false;
-    try {
-      preference = localStorage.getItem('modernpunk-parallax');
-    } catch {
-      // The switch still works for this visit when storage is unavailable.
-    }
     let touch: { id: number; x: number; y: number } | undefined;
     let targetX = 0;
     let targetY = 0;
@@ -32,16 +51,6 @@ const layers = { sky, ruins, foreground };
     let cameraY = 0;
     let frame = 0;
     let lastTime = 0;
-
-    Promise.all(images.map((image) => image.decode())).then(
-      () => {
-        scene.dataset.ready = '';
-        toggle.hidden = false;
-      },
-      () => {
-        /* The original wallpaper remains visible if a sprite fails to load. */
-      },
-    );
 
     const clamp = (offset: number) => Math.min(1, Math.max(-1, offset));
 
@@ -70,7 +79,7 @@ const layers = { sky, ruins, foreground };
     };
 
     const move = (event: PointerEvent) => {
-      if (!enabled || !event.isPrimary) return;
+      if (!event.isPrimary) return;
       if (event.pointerType === 'touch') {
         if (touch?.id === event.pointerId) {
           aim((event.clientX - touch.x) / 85, (event.clientY - touch.y) / 85);
@@ -87,17 +96,8 @@ const layers = { sky, ruins, foreground };
       aim(0, 0);
     };
 
-    const stop = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      targetX = targetY = cameraX = cameraY = 0;
-      touch = undefined;
-      scene.style.removeProperty('--pan-x');
-      scene.style.removeProperty('--pan-y');
-    };
-
     workspace.addEventListener('pointerdown', (event) => {
-      if (!enabled || event.pointerType !== 'touch' || !event.isPrimary) return;
+      if (event.pointerType !== 'touch' || !event.isPrimary) return;
       if ((event.target as Element).closest('a, button, [data-window]')) return;
       touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
     });
@@ -108,31 +108,31 @@ const layers = { sky, ruins, foreground };
     };
     workspace.addEventListener('pointerup', finishTouch);
     workspace.addEventListener('pointercancel', finishTouch);
-    const syncPreference = () => {
-      enabled = preference !== 'off';
-      toggle.setAttribute('aria-pressed', String(enabled));
-      if (!enabled) stop();
-    };
-    toggle.addEventListener('click', () => {
-      preference = enabled ? 'off' : 'on';
-      syncPreference();
-      try {
-        localStorage.setItem('modernpunk-parallax', preference);
-      } catch {
-        // Keep the in-memory choice.
-      }
-    });
-    syncPreference();
+
+    Promise.all(
+      images.map((image) => {
+        image.src = image.dataset.src!;
+        return image.decode();
+      }),
+    ).then(
+      () => {
+        scene.dataset.ready = '';
+      },
+      () => {
+        for (const image of images) image.removeAttribute('src');
+      },
+    );
   }
 </script>
 
 <style>
   .parallax {
-    --camera-range-x: 48px;
+    --camera-range-x: 58px;
     --camera-range-y: 28px;
     position: absolute;
     z-index: -1;
-    inset: 0;
+    inset: 0 0 auto;
+    height: var(--scene-height);
     overflow: hidden;
     pointer-events: none;
     opacity: 0;
@@ -156,20 +156,15 @@ const layers = { sky, ruins, foreground };
     max-width: none;
     height: calc(100% + 2px + 2 * var(--camera-range-y));
     object-fit: cover;
+    object-position: var(--wallpaper-position, center);
     translate: calc(var(--pan-x, 0) * var(--camera-range-x) * var(--depth))
       calc(var(--pan-y, 0) * var(--camera-range-y) * var(--depth));
   }
 
-  [data-depth='sky'] {
-    --depth: 0.1;
-  }
-
-  [data-depth='ruins'] {
-    --depth: 0.36;
-  }
-
-  [data-depth='foreground'] {
-    --depth: 1;
+  .ground {
+    transform-origin: 50% 84%;
+    transform: perspective(1600px) rotateY(calc(var(--pan-x, 0) * var(--depth) * 1.1deg))
+      rotateX(calc(var(--pan-y, 0) * var(--depth) * -0.75deg));
   }
 
   @media (width <= 49rem) {
@@ -177,9 +172,16 @@ const layers = { sky, ruins, foreground };
       --camera-range-x: 20px;
       --camera-range-y: 9px;
     }
+  }
 
-    .parallax img {
-      object-position: 49% center;
+  @media (prefers-reduced-motion: reduce) {
+    .parallax {
+      --camera-range-x: 24px;
+      --camera-range-y: 10px;
+    }
+
+    .ground {
+      transform: none;
     }
   }
 </style>
