@@ -1,49 +1,146 @@
 ---
-import sky from '../assets/desktop/midnight-sky.webp';
-import mountains from '../assets/desktop/midnight-mountains.webp';
-import mist from '../assets/desktop/midnight-mist.webp';
-import towers from '../assets/desktop/midnight-towers.webp';
-import nave from '../assets/desktop/midnight-buttresses.webp';
-import facade from '../assets/desktop/midnight-rose-facade.webp';
-import arcade from '../assets/desktop/midnight-arcade.webp';
-import water from '../assets/desktop/midnight-reflections.webp';
-import rocks from '../assets/desktop/midnight-islets.webp';
-import foreground from '../assets/desktop/midnight-shore.webp';
+import { getImage } from 'astro:assets';
+import scene from '../assets/desktop/moonlit-lake/registration.json';
+import landscape from '../assets/desktop/moonlit-lake/cathedral-landscape.webp';
+import portrait from '../assets/desktop/moonlit-lake/cathedral-portrait.webp';
+import panorama from '../assets/desktop/moonlit-lake/cathedral-panorama.webp';
 
-const layers = [
-  { name: 'sky', image: sky, depth: 0.04 },
-  { name: 'mountains', image: mountains, depth: 0.1 },
-  { name: 'mist', image: mist, depth: 0.17 },
-  { name: 'towers', image: towers, depth: 0.3 },
-  { name: 'nave', image: nave, depth: 0.35 },
-  { name: 'facade', image: facade, depth: 0.41 },
-  { name: 'arcade', image: arcade, depth: 0.47 },
-  { name: 'water', image: water, depth: 0.5, ground: true },
-  { name: 'rocks', image: rocks, depth: 0.75, ground: true },
-  { name: 'foreground', image: foreground, depth: 1, ground: true },
-];
+const artwork = import.meta.glob<{ default: ImageMetadata }>(
+  '../assets/desktop/moonlit-lake/*.webp',
+  { eager: true },
+);
+const framings = Object.keys(scene.widths) as (keyof typeof scene.widths)[];
+const plates = await Promise.all(
+  scene.plates.map(async (plate) => {
+    const image = artwork[`../assets/desktop/moonlit-lake/${plate.name}.webp`].default;
+    const position = framings.map((framing) => {
+      const [x, y, width] = plate[framing];
+      const field = scene.widths[framing];
+      return `--${framing}-x:${(100 * x) / field}%;--${framing}-y:${(100 * y) / scene.height}%;--${framing}-width:${(100 * width) / field}%`;
+    });
+    const sizes =
+      plate.name === 'bank'
+        ? 'max(30vw, 30vh)'
+        : plate.name === 'balustrade'
+          ? 'max(59vw, 77vh)'
+          : undefined;
+    const small = sizes
+      ? await getImage({
+          src: image,
+          width: Math.round(image.width / 2),
+          format: 'webp',
+          quality: 90,
+        })
+      : undefined;
+    return {
+      name: plate.name,
+      image,
+      sizes,
+      srcset: small && `${small.src} ${small.attributes.width}w, ${image.src} ${image.width}w`,
+      waterline: plate.waterline,
+      lights: Object.entries(plate.lights ?? {}).map(([name, [x, y, w, h]]) => ({
+        name,
+        style: `left:${(100 * x) / image.width}%;top:${(100 * y) / image.height}%;width:${(100 * w) / image.width}%;height:${(100 * h) / image.height}%;--light:url(${artwork[`../assets/desktop/moonlit-lake/${name}.webp`].default.src})`,
+      })),
+      style: [
+        `--depth:${plate.depth};opacity:${plate.opacity ?? 1}`,
+        plate.waterline &&
+          `--band-height:${(100 * (image.height - plate.waterline)) / image.height}%`,
+        ...position,
+      ]
+        .filter(Boolean)
+        .join(';'),
+    };
+  }),
+);
+const backdrop = { landscape, portrait, panorama };
+// Positions are registered to the painted bridge lamps and near ivy, including in portrait.
+const motes = {
+  abbey: [
+    [28, 83],
+    [40, 81],
+    [48, 77],
+    [57, 74],
+    [66, 60],
+    [74, 56],
+  ],
+  balustrade: [
+    [37, 86],
+    [57, 72],
+    [76, 66],
+    [89, 53],
+  ],
+};
+const framingStyles = framings
+  .map(
+    (name) =>
+      `--${name}-aspect:${scene.widths[name] / scene.height};--${name}-poster:url(${backdrop[name].src})`,
+  )
+  .join(';');
 ---
 
-<div class="parallax" data-parallax aria-hidden="true">
-  {layers.map(({ name, image, depth, ground }) => (
-    <img
-      data-depth={name}
-      class:list={{ ground }}
-      style={`--depth: ${depth}`}
-      data-src={image.src}
-      width={image.width}
-      height={image.height}
-      alt=""
-      draggable="false"
-    />
-  ))}
+<div class="parallax" data-parallax aria-hidden="true" style={framingStyles}>
+  <div class="aperture">
+    <div class="painting">
+      {plates.map(({ name, image, style, sizes, srcset, lights, waterline }) => (
+        <div class="plane" data-plane={name} style={style}>
+          <img
+            data-depth={name}
+            data-src={image.src}
+            data-srcset={srcset}
+            sizes={sizes}
+            width={image.width}
+            height={image.height}
+            alt=""
+            draggable="false"
+          />
+          {name === 'bank' && (
+            <img
+              class="twig"
+              data-src={image.src}
+              data-srcset={srcset}
+              sizes={sizes}
+              width={image.width}
+              height={image.height}
+              alt=""
+              draggable="false"
+            />
+          )}
+          {waterline && <canvas data-waterline={waterline} width="1" height="1" />}
+          {lights.map((light) => (
+            <i class="emission" data-light={light.name} style={light.style} />
+          ))}
+          {(name === 'abbey' || name === 'balustrade') &&
+            motes[name].map(([x, y], i) => (
+              <i
+                class="mote"
+                style={`left:${x}%;top:${y}%;--period:${6.8 + i * 1.63}s;--delay:-${2 + i * 3.73}s`}
+              />
+            ))}
+        </div>
+      ))}
+    </div>
+  </div>
 </div>
 
 <script>
+  import { motionChanges, motionEnabled } from '../desktop/motion-preference';
+  import { lakeWater } from '../desktop/lake-water';
   const scene = document.querySelector<HTMLElement>('[data-parallax]');
   const workspace = scene?.parentElement;
   if (scene && workspace) {
-    const images = [...scene.querySelectorAll('img')];
+    const painting = scene.querySelector<HTMLElement>('.painting')!;
+    const images = [...painting.querySelectorAll('img')];
+    const lifetime = new AbortController();
+    const { signal } = lifetime;
+    const water = lakeWater(painting, signal);
+    const game = workspace.querySelector<HTMLElement>('[data-window="doom"]');
+    const decoded = new Set<HTMLImageElement>();
+    let requested = false;
+    let inView = true;
+    let pageAway = false;
+    let available = false;
+    let running = false;
     let touch: { id: number; x: number; y: number } | undefined;
     let targetX = 0;
     let targetY = 0;
@@ -51,12 +148,43 @@ const layers = [
     let cameraY = 0;
     let frame = 0;
     let lastTime = 0;
+    let probe = 0;
+    let sampledArea = 0;
 
-    const clamp = (offset: number) => Math.min(1, Math.max(-1, offset));
+    // Some software compositors can pan the scene but cannot blend moving fog at 4K.
+    // Sample briefly when the surface size changes substantially, then retire this RAF.
+    const checkBudget = () => {
+      if (!running) {
+        cancelAnimationFrame(probe);
+        probe = 0;
+        return;
+      }
+      const area = innerWidth * innerHeight * devicePixelRatio ** 2;
+      if (probe || (area > sampledArea * 0.65 && area < sampledArea * 1.5)) return;
+      scene.removeAttribute('data-quiet');
+      let previous = 0;
+      let samples = 0;
+      let late = 0;
+      const sample = (now: number) => {
+        if (previous) {
+          samples++;
+          if (now - previous > 42) late++;
+        }
+        previous = now;
+        if (samples < 24) {
+          probe = requestAnimationFrame(sample);
+        } else {
+          scene.toggleAttribute('data-quiet', late >= 16);
+          sampledArea = area;
+          probe = 0;
+          checkBudget();
+        }
+      };
+      probe = requestAnimationFrame(sample);
+    };
 
     const render = (time: number) => {
-      // One camera keeps the layers in step while the frame rate changes.
-      const easing = 1 - Math.exp(-Math.max(0, time - lastTime) / 62);
+      const easing = 1 - Math.exp(-Math.max(0, time - lastTime) / 100);
       lastTime = time;
       cameraX += (targetX - cameraX) * easing;
       cameraY += (targetY - cameraY) * easing;
@@ -65,81 +193,378 @@ const layers = [
         cameraX = targetX;
         cameraY = targetY;
       }
-      scene.style.setProperty('--pan-x', String(cameraX));
-      scene.style.setProperty('--pan-y', String(cameraY));
+      painting.style.setProperty('--pan-x', String(cameraX));
+      painting.style.setProperty('--pan-y', String(cameraY));
       frame = settled ? 0 : requestAnimationFrame(render);
     };
 
     const aim = (x: number, y: number) => {
-      targetX = clamp(x);
-      targetY = clamp(y);
-      if (frame || (cameraX === targetX && cameraY === targetY)) return;
+      targetX = Math.min(1, Math.max(-1, x));
+      targetY = Math.min(1, Math.max(-1, y));
+      if (!running || frame || (cameraX === targetX && cameraY === targetY)) return;
       lastTime = performance.now();
       frame = requestAnimationFrame(render);
     };
 
-    const move = (event: PointerEvent) => {
-      if (!event.isPrimary) return;
-      if (event.pointerType === 'touch') {
-        if (touch?.id === event.pointerId) {
-          aim((event.clientX - touch.x) / 85, (event.clientY - touch.y) / 85);
+    const sync = () => {
+      if (signal.aborted) return;
+      available =
+        motionEnabled &&
+        !document.hidden &&
+        inView &&
+        !pageAway &&
+        game?.dataset.windowState !== 'open';
+      running = available && decoded.size === images.length;
+      scene.toggleAttribute('data-ready', motionEnabled && decoded.size === images.length);
+      scene.toggleAttribute('data-paused', !running);
+      water(running);
+      checkBudget();
+      if (!running) {
+        cancelAnimationFrame(frame);
+        if (!available) touch = undefined;
+        frame = 0;
+        if (!motionEnabled) {
+          targetX = targetY = cameraX = cameraY = 0;
+          painting.style.removeProperty('--pan-x');
+          painting.style.removeProperty('--pan-y');
         }
-        return;
       }
-      if (event.buttons) return;
-      const { left, top, width, height } = workspace.getBoundingClientRect();
-      aim(1 - (2 * (event.clientX - left)) / width, 1 - (2 * (event.clientY - top)) / height);
+      if (!available) return;
+      if (!requested) {
+        requested = true;
+        for (const image of images) {
+          // A responsive source can change while its previous bitmap is decoding.
+          image.addEventListener(
+            'load',
+            async () => {
+              try {
+                await image.decode();
+                decoded.add(image);
+              } catch {
+                return;
+              }
+              sync();
+            },
+            { signal },
+          );
+          image.addEventListener(
+            'error',
+            () => {
+              decoded.delete(image);
+              sync();
+            },
+            { signal },
+          );
+          if (image.dataset.srcset) image.srcset = image.dataset.srcset;
+          image.src = image.dataset.src!;
+        }
+      }
+      aim(targetX, targetY);
     };
 
+    workspace.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (!available || event.pointerType !== 'touch' || !event.isPrimary) return;
+        if ((event.target as Element).closest('a, button, [data-window]')) return;
+        touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      },
+      { signal },
+    );
+    workspace.addEventListener(
+      'pointermove',
+      (event) => {
+        if (!available || !event.isPrimary) return;
+        if (event.pointerType === 'touch') {
+          if (touch?.id === event.pointerId)
+            aim((event.clientX - touch.x) / 100, (event.clientY - touch.y) / 100);
+        } else if (!event.buttons) {
+          const { left, top, width, height } = scene.getBoundingClientRect();
+          aim(1 - (2 * (event.clientX - left)) / width, 1 - (2 * (event.clientY - top)) / height);
+        }
+      },
+      { passive: true, signal },
+    );
     const recenter = () => {
       touch = undefined;
       aim(0, 0);
     };
-
-    workspace.addEventListener('pointerdown', (event) => {
-      if (event.pointerType !== 'touch' || !event.isPrimary) return;
-      if ((event.target as Element).closest('a, button, [data-window]')) return;
-      touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    });
-    workspace.addEventListener('pointermove', move, { passive: true });
-    workspace.addEventListener('pointerleave', recenter);
+    workspace.addEventListener('pointerleave', recenter, { signal });
     const finishTouch = (event: PointerEvent) => {
       if (touch?.id === event.pointerId) recenter();
     };
-    workspace.addEventListener('pointerup', finishTouch);
-    workspace.addEventListener('pointercancel', finishTouch);
-
-    Promise.all(
-      images.map((image) => {
-        image.src = image.dataset.src!;
-        return image.decode();
-      }),
-    ).then(
-      () => {
-        scene.dataset.ready = '';
+    workspace.addEventListener('pointerup', finishTouch, { signal });
+    workspace.addEventListener('pointercancel', finishTouch, { signal });
+    window.addEventListener('blur', recenter, { signal });
+    window.addEventListener('resize', checkBudget, { signal });
+    motionChanges.addEventListener('change', sync, { signal });
+    document.addEventListener('visibilitychange', sync, { signal });
+    game?.addEventListener('desktop-window-state', sync, { signal });
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(scene);
+    window.addEventListener(
+      'pagehide',
+      (event) => {
+        pageAway = true;
+        sync();
+        if (!event.persisted) {
+          observer.disconnect();
+          lifetime.abort();
+        }
       },
-      () => {
-        for (const image of images) image.removeAttribute('src');
-      },
+      { signal },
     );
+    window.addEventListener(
+      'pageshow',
+      () => {
+        pageAway = false;
+        sync();
+      },
+      { signal },
+    );
+    sync();
   }
 </script>
 
 <style>
   .parallax {
-    --camera-range-x: 58px;
-    --camera-range-y: 28px;
+    --travel-x: clamp(14px, 2.1vw, 38px);
+    --travel-y: clamp(7px, 1.5vh, 17px);
     position: absolute;
     z-index: -1;
     inset: 0 0 auto;
     height: var(--scene-height);
     overflow: hidden;
     pointer-events: none;
-    opacity: 0;
+    background: #120f20;
   }
 
-  .parallax[data-ready] {
-    opacity: 1;
+  .aperture {
+    position: absolute;
+    /* The aperture includes real paint beyond the screen on all four sides. */
+    inset: calc(-2px - var(--travel-y)) calc(-2px - var(--travel-x));
+    container: wallpaper / size;
+  }
+
+  .painting {
+    --wind-x: 1;
+    --aspect: var(--landscape-aspect);
+    --poster: var(--landscape-poster);
+    position: absolute;
+    left: 79%;
+    top: 40%;
+    translate: -79% -40%;
+    width: max(100cqw, calc(100cqh * var(--aspect)));
+    aspect-ratio: var(--aspect);
+    background: var(--poster) center / 100% 100% no-repeat;
+  }
+
+  .plane {
+    position: absolute;
+    left: var(--landscape-x);
+    top: var(--landscape-y);
+    width: var(--landscape-width);
+    visibility: hidden;
+    translate: calc(var(--pan-x, 0) * var(--travel-x) * var(--depth))
+      calc(var(--pan-y, 0) * var(--travel-y) * var(--depth));
+  }
+
+  .plane img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* One free twig on the transparent bank plate. Both views share the same decoded image. */
+  [data-plane='bank'] {
+    --twig-joint: 30.8%;
+    --twig-top: 23.5%;
+    --twig-bottom: 57%;
+  }
+  .twig {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(var(--twig-top) 0 calc(100% - var(--twig-bottom)) var(--twig-joint));
+    transform-origin: var(--twig-joint) 42%;
+  }
+  [data-depth='bank'] {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% var(--twig-top),
+      var(--twig-joint) var(--twig-top),
+      var(--twig-joint) var(--twig-bottom),
+      100% var(--twig-bottom),
+      100% 100%,
+      0 100%
+    );
+  }
+
+  .plane canvas {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: var(--band-height);
+  }
+
+  /* Replace the transparent reflected light below the piers exactly once. */
+  [data-plane='abbey']:has([data-painted]) img {
+    clip-path: inset(0 0 var(--band-height) 0);
+  }
+
+  .emission,
+  .mote {
+    position: absolute;
+    opacity: 0;
+  }
+  .mote {
+    --wind-travel: 34px;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: #ffcd85;
+    box-shadow: 0 0 4px 1px #db6f32a0;
+  }
+  [data-plane='balustrade'] .mote {
+    --wind-travel: 56px;
+    background: #d9c8ea;
+    box-shadow: 0 0 3px #aea0c380;
+  }
+
+  @container wallpaper (aspect-ratio < 1) {
+    .painting {
+      --aspect: var(--portrait-aspect);
+      --poster: var(--portrait-poster);
+      left: 100%;
+      translate: -100% -40%;
+    }
+    .plane {
+      left: var(--portrait-x);
+      top: var(--portrait-y);
+      width: var(--portrait-width);
+    }
+  }
+
+  @container wallpaper (aspect-ratio > 2) {
+    .painting {
+      --aspect: var(--panorama-aspect);
+      --poster: var(--panorama-poster);
+    }
+    .plane {
+      left: var(--panorama-x);
+      top: var(--panorama-y);
+      width: var(--panorama-width);
+    }
+  }
+
+  [data-ready] .painting {
+    background-image: none;
+  }
+  [data-ready] .plane {
+    visibility: visible;
+  }
+  [data-ready] :is([data-depth='mist'], [data-depth='inlet-haze'], [data-depth='cirrus']) {
+    --drift: 4%;
+    animation: lake-mist 48s linear -21s infinite;
+  }
+  [data-ready] [data-depth='inlet-haze'] {
+    --drift: 2.7%;
+    animation-duration: 61s;
+    animation-delay: -37s;
+  }
+  [data-ready] [data-depth='cirrus'] {
+    --drift: 6%;
+    animation-duration: 77s;
+    animation-delay: -28s;
+  }
+  [data-ready] .emission {
+    background: var(--light) center / 100% 100% no-repeat;
+    animation: candlelight 8.9s ease-in-out -4s infinite alternate;
+  }
+  [data-ready] [data-light='lanterns'] {
+    animation-duration: 3.1s;
+    animation-delay: -1.4s;
+  }
+  [data-ready] .mote {
+    animation: windborne var(--period) linear var(--delay) infinite;
+  }
+  [data-ready] .twig {
+    animation: branch-tip 8.7s ease-in-out -3s infinite alternate;
+  }
+  [data-quiet] .plane > * {
+    animation: none;
+  }
+  [data-paused] .plane > * {
+    animation-play-state: paused;
+  }
+
+  @keyframes lake-mist {
+    from {
+      transform: translate3d(calc(-1 * var(--wind-x) * var(--drift)), 1%, 0);
+      opacity: 0;
+    }
+    18%,
+    76% {
+      opacity: 1;
+    }
+    to {
+      transform: translate3d(calc(var(--wind-x) * var(--drift)), -2%, 0);
+      opacity: 0;
+    }
+  }
+
+  @keyframes candlelight {
+    0%,
+    39%,
+    81% {
+      opacity: 0.08;
+    }
+    23%,
+    72% {
+      opacity: 0.64;
+    }
+    56%,
+    100% {
+      opacity: 0.32;
+    }
+  }
+
+  @keyframes branch-tip {
+    0%,
+    67% {
+      transform: rotate(-0.25deg);
+    }
+    36% {
+      transform: rotate(1.2deg);
+    }
+    100% {
+      transform: rotate(0.45deg);
+    }
+  }
+
+  @keyframes windborne {
+    from {
+      transform: translate3d(0, 0, 0);
+      opacity: 0;
+    }
+    23% {
+      opacity: 0.58;
+    }
+    62% {
+      transform: translate3d(calc(var(--wind-x) * var(--wind-travel) * 0.6), -14px, 0);
+      opacity: 0.3;
+    }
+    88%,
+    to {
+      opacity: 0;
+    }
+    to {
+      transform: translate3d(calc(var(--wind-x) * var(--wind-travel)), -23px, 0);
+    }
   }
 
   .parallax::after {
@@ -147,41 +572,5 @@ const layers = [
     inset: 0;
     background: var(--wallpaper-scrim);
     content: '';
-  }
-
-  .parallax img {
-    position: absolute;
-    inset: calc(-1px - var(--camera-range-y)) calc(-1px - var(--camera-range-x));
-    width: calc(100% + 2px + 2 * var(--camera-range-x));
-    max-width: none;
-    height: calc(100% + 2px + 2 * var(--camera-range-y));
-    object-fit: cover;
-    object-position: var(--wallpaper-position, center);
-    translate: calc(var(--pan-x, 0) * var(--camera-range-x) * var(--depth))
-      calc(var(--pan-y, 0) * var(--camera-range-y) * var(--depth));
-  }
-
-  .ground {
-    transform-origin: 50% 84%;
-    transform: perspective(1600px) rotateY(calc(var(--pan-x, 0) * var(--depth) * 1.1deg))
-      rotateX(calc(var(--pan-y, 0) * var(--depth) * -0.75deg));
-  }
-
-  @media (width <= 49rem) {
-    .parallax {
-      --camera-range-x: 20px;
-      --camera-range-y: 9px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .parallax {
-      --camera-range-x: 24px;
-      --camera-range-y: 10px;
-    }
-
-    .ground {
-      transform: none;
-    }
   }
 </style>

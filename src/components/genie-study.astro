@@ -1,0 +1,227 @@
+---
+import { initialPhase, studyDock, studyPaths, studyWindow } from '@/recipes/genie-study';
+const paths = studyPaths(initialPhase / 100);
+---
+
+<figure class="study not-prose" data-genie-study>
+  <svg
+    viewBox="0 0 620 286"
+    role="img"
+    aria-label="A rose engraved on a flexible window mesh bends from a wide rectangle at the upper left toward the small dock icon at the lower right."
+  >
+    <defs>
+      <pattern id="study-points" width="14" height="14" patternUnits="userSpaceOnUse">
+        <circle cx="1" cy="1" r=".7" fill="#a39aa8" opacity=".38" />
+      </pattern>
+      <linearGradient id="study-silk" x1="0" y1="0" x2=".88" y2="1">
+        <stop stop-color="#615260" />
+        <stop offset=".35" stop-color="#493749" />
+        <stop offset=".74" stop-color="#493041" />
+        <stop offset="1" stop-color="#a95b50" />
+      </linearGradient>
+      <radialGradient id="study-light">
+        <stop stop-color="#714556" stop-opacity=".38" />
+        <stop offset="1" stop-color="#251d29" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+    <rect width="620" height="286" fill="#18161e" />
+    <rect width="620" height="286" fill="url(#study-light)" />
+    <rect width="620" height="286" fill="url(#study-points)" />
+    <g fill="none" stroke="#aea0af" stroke-width="1">
+      <rect
+        x={studyWindow.left}
+        y={studyWindow.top}
+        width={studyWindow.width}
+        height={studyWindow.height}
+        stroke-dasharray="4 5"
+        opacity=".42"
+      />
+      <path d="M39 53V41h12m280 0h12v12M39 187v12h12m280 0h12v-12" />
+      <rect
+        x={studyDock.left - 4}
+        y={studyDock.top - 4}
+        width={studyDock.width + 8}
+        height={studyDock.height + 8}
+        rx="5"
+        fill="#312330"
+        stroke="#c99079"
+      />
+      <path d="m547 247 9-10 9 10-9 7z" stroke="#efc591" />
+    </g>
+    <g font-family="ui-monospace,monospace" font-size="13" fill="#d4c8cf">
+      <text x="39" y="29">
+        Window
+      </text>
+      <text x="580" y="213" text-anchor="end">
+        Dock icon
+      </text>
+    </g>
+    <path
+      data-part="surface"
+      d={paths.surface}
+      fill="url(#study-silk)"
+      stroke="#f5d5af"
+      stroke-width="1.8"
+    />
+    <path
+      data-part="grid"
+      d={paths.grid}
+      fill="none"
+      stroke="#f6c6a4"
+      opacity=".41"
+      stroke-width=".85"
+    />
+    <path
+      data-part="engraving"
+      d={paths.engraving}
+      fill="none"
+      stroke="#ffe2ae"
+      stroke-width="1.7"
+    />
+    <path data-part="titlebar" d={paths.titlebar} stroke="#ffdab4" stroke-width="1.4" />
+  </svg>
+  <div class="controls" hidden>
+    <div class="transport" aria-label="Playback" role="group">
+      <button type="button" data-end="0">
+        Restore
+      </button>
+      <button type="button" data-end="100">
+        Minimize
+      </button>
+    </div>
+    <label>
+      Progress <input type="range" min="0" max="100" value={initialPhase} />
+    </label>
+    <span data-percent aria-hidden="true">
+      {initialPhase}%
+    </span>
+  </div>
+  <figcaption>
+    Each crosswise line follows a row of the window. Watch the gold rose bend with the mesh.
+  </figcaption>
+</figure>
+
+<script>
+  import { studyPaths } from '@/recipes/genie-study';
+
+  for (const study of document.querySelectorAll<HTMLElement>('[data-genie-study]')) {
+    const slider = study.querySelector('input')!;
+    const percent = study.querySelector<HTMLElement>('[data-percent]')!;
+    const buttons = study.querySelectorAll<HTMLButtonElement>('button[data-end]');
+    const paths = study.querySelectorAll<SVGPathElement>('path[data-part]');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0;
+    function draw(value: number) {
+      slider.value = String(value);
+      percent.textContent = slider.value + '%';
+      const shape = studyPaths(value / 100);
+      for (const path of paths)
+        path.setAttribute('d', shape[path.dataset.part as keyof typeof shape]);
+    }
+    slider.addEventListener('input', () => {
+      cancelAnimationFrame(frame);
+      draw(slider.valueAsNumber);
+    });
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        cancelAnimationFrame(frame);
+        const from = slider.valueAsNumber;
+        const to = Number(button.dataset.end);
+        if (from === to || reduced.matches) return draw(to);
+        const start = performance.now();
+        const duration = Math.abs(to - from) * 6.2;
+        const tick = (now: number) => {
+          const t = reduced.matches ? 1 : Math.min(1, Math.max(0, (now - start) / duration));
+          draw(from + (to - from) * t);
+          if (t < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      });
+    }
+    window.addEventListener('pagehide', () => cancelAnimationFrame(frame));
+    study.querySelector<HTMLElement>('.controls')!.hidden = false;
+  }
+</script>
+
+<style>
+  .study {
+    margin: 1.5rem 0;
+    color: #f3e6d8;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 1px solid #50434f;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid #50434f;
+    border-top: 0;
+    background: #211c25;
+    font-size: 0.9rem;
+  }
+  .controls[hidden] {
+    display: none;
+  }
+  .transport {
+    display: flex;
+    gap: 0.4rem;
+  }
+  button {
+    border: 1px solid #786273;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.75rem;
+    cursor: pointer;
+    color: #f1e6e2;
+    background: #332a35;
+  }
+  button[data-end='100'] {
+    color: #281b22;
+    background: #eac49a;
+    border-color: #eac49a;
+  }
+  button:hover {
+    filter: brightness(1.12);
+  }
+  label {
+    flex: 1;
+    display: flex;
+    gap: 0.7rem;
+    align-items: center;
+  }
+  input {
+    flex: 1;
+    min-width: 4rem;
+    height: 2.75rem;
+    accent-color: #e6b58e;
+  }
+  [data-percent] {
+    width: 4ch;
+    text-align: right;
+    font:
+      0.85rem ui-monospace,
+      monospace;
+  }
+  figcaption {
+    margin-top: 0.55rem;
+    color: var(--muted);
+    font-size: 0.89rem;
+    line-height: 1.5;
+  }
+  @media (max-width: 32rem) {
+    svg text {
+      font-size: 19px;
+    }
+    .transport {
+      flex-basis: 100%;
+    }
+    .controls {
+      gap: 0.2rem 0.7rem;
+    }
+  }
+</style>

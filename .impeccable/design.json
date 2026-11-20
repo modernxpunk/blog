@@ -33,8 +33,8 @@
       },
       {
         "name": "desktop-wallpaper-parallax",
-        "value": "Exponential damping with a 62ms time constant",
-        "purpose": "One camera moves ten wallpaper planes from the sky to the near shore. The lake and shore also respond to pitch and yaw. The system reduced motion preference uses a shorter pan and removes the tilt."
+        "value": "Exponential damping with a 100ms time constant",
+        "purpose": "One camera translates eight registered wallpaper planes. Painted weather, lake reflections and warm lights pause when DOOM opens. Reduced motion displays a still composition."
       },
       {
         "name": "desktop-start-reveal",

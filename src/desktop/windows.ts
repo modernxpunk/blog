@@ -1,4 +1,6 @@
+import { motionChanges, motionEnabled } from './motion-preference';
 import { mountDock } from './dock';
+import { Genie } from './genie';
 import { animateWindow, windowFrame, type WindowState } from './window-motion';
 
 export function mountDesktop(desktop: HTMLElement) {
@@ -28,7 +30,8 @@ export function mountDesktop(desktop: HTMLElement) {
   }
 
   function activate(window?: HTMLElement, raise = true) {
-    if (active === window) return;
+    // The logical foreground may still be behind a window traveling into the dock.
+    if (active === window && (!raise || !window || windowOrder.at(-1) === window)) return;
     if (active) taskFor(active).setAttribute('aria-pressed', 'false');
     active?.removeAttribute('data-window-active');
     active = window;
@@ -50,10 +53,22 @@ export function mountDesktop(desktop: HTMLElement) {
     const bar = window.querySelector<HTMLElement>('[data-window-bar]')!;
     let state = window.dataset.windowState as WindowState;
     let animation: Animation | undefined;
+    let genie: Genie | undefined;
     let launcher: HTMLElement = shortcut;
     let x = 0;
     let y = 0;
     let drag: { id: number; startX: number; startY: number } | undefined;
+
+    motionChanges.addEventListener('change', () => {
+      if (!motionEnabled) animation?.finish();
+    });
+
+    function stopMotion() {
+      genie?.dispose();
+      genie = undefined;
+      animation?.cancel();
+      animation = undefined;
+    }
 
     function move(nextX: number, nextY: number) {
       if (!wide.matches || state !== 'open' || animation) return;
@@ -75,7 +90,7 @@ export function mountDesktop(desktop: HTMLElement) {
         if (state === 'open') {
           activate(window);
           bar.focus({ preventScroll: wide.matches });
-          if (!animation && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (!animation && motionEnabled) {
             bar.animate?.([{ filter: 'brightness(1.55)' }, { filter: 'brightness(1)' }], {
               duration: 260,
               easing: 'ease-out',
@@ -86,9 +101,13 @@ export function mountDesktop(desktop: HTMLElement) {
       }
 
       const previous = state;
-      const interrupted = animation ? windowFrame(window) : undefined;
-      animation?.cancel();
-      animation = undefined;
+      const dockMotion = next === 'minimized' || (previous === 'minimized' && next === 'open');
+      const useGenie = dockMotion && motionEnabled;
+      const reversing = useGenie && genie;
+      const entrance = useGenie && !genie ? animation : undefined;
+      const interrupted = genie?.frame() ?? (animation && windowFrame(window));
+      if (entrance) entrance.onfinish = null;
+      else if (!reversing) stopMotion();
       state = next;
       window.dataset.windowState = next;
       setTaskOpen(task, next !== 'closed');
@@ -122,18 +141,22 @@ export function mountDesktop(desktop: HTMLElement) {
         new CustomEvent('desktop-window-state', { bubbles: true, detail: { state } }),
       );
 
-      const source = next === 'minimized' || previous === 'minimized' ? task : launcher;
-      const transition = animateWindow(window, next, source, interrupted);
+      if (useGenie) {
+        if (reversing) reversing.toward(!opening);
+        else genie = new Genie(window, task, !opening, entrance);
+        animation = genie!.clock;
+      } else if (next !== 'minimized') {
+        animation = animateWindow(window, next, launcher, interrupted);
+      }
+      const transition = animation;
       if (!transition) {
         window.hidden = !opening;
         return;
       }
-      animation = transition;
       transition.onfinish = () => {
         if (animation !== transition) return;
         window.hidden = !opening;
-        transition.cancel();
-        animation = undefined;
+        stopMotion();
         if (opening) move(x, y);
       };
     }
@@ -166,9 +189,20 @@ export function mountDesktop(desktop: HTMLElement) {
       });
     }
     task.addEventListener('click', () => setState(window === active ? 'minimized' : 'open'));
-    window
-      .querySelector('[data-window-minimize]')!
-      .addEventListener('click', () => setState('minimized'));
+    const minimize = window.querySelector<HTMLButtonElement>('[data-window-minimize]')!;
+    minimize.addEventListener('click', () => setState('minimized'));
+    const warm = () => {
+      if (state !== 'open' || animation || !motionEnabled) return;
+      void import('./window-snapshot')
+        .then(({ warmWindow }) => {
+          if (state === 'open' && !animation) warmWindow(window);
+        })
+        .catch(() => {});
+    };
+    for (const control of [minimize, task]) {
+      control.addEventListener('pointerenter', warm);
+      control.addEventListener('focus', warm);
+    }
     window
       .querySelector('[data-window-close]')!
       .addEventListener('click', () => setState('closed'));
@@ -191,8 +225,7 @@ export function mountDesktop(desktop: HTMLElement) {
         (event.target as Element).closest('button')
       )
         return;
-      animation?.cancel();
-      animation = undefined;
+      stopMotion();
       event.preventDefault();
       bar.focus({ preventScroll: true });
       bar.setPointerCapture(event.pointerId);
@@ -215,8 +248,7 @@ export function mountDesktop(desktop: HTMLElement) {
       const dy = Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp');
       if (dx === 0 && dy === 0) return;
       event.preventDefault();
-      animation?.cancel();
-      animation = undefined;
+      stopMotion();
       move(x + dx * step, y + dy * step);
     });
     globalThis.addEventListener('resize', () => move(x, y));

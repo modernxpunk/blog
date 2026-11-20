@@ -1,3 +1,5 @@
+import { motionEnabled } from './motion-preference';
+
 export type WindowState = 'open' | 'minimized' | 'closed';
 
 const fullSize: Keyframe = { opacity: 1, transform: 'none' };
@@ -9,11 +11,11 @@ export function windowFrame(window: HTMLElement): Keyframe {
 
 export function animateWindow(
   window: HTMLElement,
-  state: WindowState,
+  state: 'open' | 'closed',
   origin: HTMLElement,
   interrupted?: Keyframe,
 ) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !window.animate) return;
+  if (!motionEnabled || !window.animate) return;
 
   let frames: Keyframe[];
   let duration: number;
@@ -45,11 +47,8 @@ export function animateWindow(
     }
 
     const small: Keyframe = { opacity: 0.2, transform };
-    frames =
-      state === 'minimized'
-        ? [interrupted ?? fullSize, { offset: 0.65, opacity: 0.95 }, small]
-        : [interrupted ?? small, { offset: 0.38, opacity: 1 }, fullSize];
-    duration = state === 'open' ? 420 : 380;
+    frames = [interrupted ?? small, { offset: 0.38, opacity: 1 }, fullSize];
+    duration = 420;
   }
 
   return window.animate(
@@ -57,9 +56,7 @@ export function animateWindow(
     {
       duration,
       easing:
-        state === 'minimized' || state === 'closed'
-          ? 'cubic-bezier(.45, .04, .65, 1)'
-          : 'cubic-bezier(.18, .64, .25, 1)',
+        state === 'closed' ? 'cubic-bezier(.45, .04, .65, 1)' : 'cubic-bezier(.18, .64, .25, 1)',
       fill: 'both',
     },
   );

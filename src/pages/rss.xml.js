@@ -3,7 +3,8 @@ import rss from '@astrojs/rss';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 export async function GET() {
-  const posts = (await getCollection('blog')).sort(
+  const [blog, recipes] = await Promise.all([getCollection('blog'), getCollection('recipes')]);
+  const posts = [...blog, ...recipes].sort(
     (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
   );
   return rss({
@@ -12,7 +13,7 @@ export async function GET() {
     site: import.meta.env.SITE,
     items: posts.map((post) => ({
       ...post.data,
-      link: `/blog/${post.id}/`,
+      link: `/${post.collection}/${post.id}/`,
     })),
   });
 }

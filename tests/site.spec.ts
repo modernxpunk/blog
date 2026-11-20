@@ -16,25 +16,14 @@ async function xmlLinks(page: Page, request: APIRequestContext, path: string, se
 }
 
 test('the cathedral wallpaper pans its individual layers by depth', async ({ page, isMobile }) => {
-  const depthOrder = [
-    'sky',
-    'mountains',
-    'mist',
-    'towers',
-    'nave',
-    'facade',
-    'arcade',
-    'water',
-    'rocks',
-    'foreground',
-  ];
+  const depthOrder = ['sky', 'cirrus', 'lake', 'inlet-haze', 'abbey', 'mist', 'bank', 'balustrade'];
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => localStorage.setItem('modernpunk-parallax', 'off'));
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Parallax', exact: true })).toHaveCount(0);
   const wallpaper = page.locator('[data-parallax]');
   await expect(wallpaper).toBeVisible();
-  await expect(wallpaper).toHaveCSS('opacity', '1');
+  await expect(wallpaper).toHaveAttribute('data-ready', '');
   const layers = wallpaper.locator('img[data-depth]');
   await expect(layers).toHaveCount(depthOrder.length);
   await expect
@@ -54,15 +43,13 @@ test('the cathedral wallpaper pans its individual layers by depth', async ({ pag
     ),
   ).toBe(depthOrder.length);
   const offsets = () =>
-    layers.evaluateAll((elements) =>
-      elements.map((layer) => Number.parseFloat(getComputedStyle(layer).translate) || 0),
-    );
-  const foreground = wallpaper.locator('[data-depth="foreground"]');
-  const foregroundTransform = () =>
-    foreground.evaluate((layer) => getComputedStyle(layer).transform);
+    wallpaper
+      .locator('[data-plane]')
+      .evaluateAll((elements) =>
+        elements.map((layer) => Number.parseFloat(getComputedStyle(layer).translate) || 0),
+      );
   const atRest = depthOrder.map(() => 0);
   await expect.poll(offsets).toEqual(atRest);
-  const facingFront = await foregroundTransform();
 
   const workspace = (await page.locator('.workspace').boundingBox())!;
   const expectDepth = async (direction: 1 | -1) => {
@@ -72,11 +59,10 @@ test('the cathedral wallpaper pans its individual layers by depth', async ({ pag
         return movement.every((offset, index) => offset > (movement[index - 1] ?? 0));
       })
       .toBe(true);
-    await expect.poll(foregroundTransform).not.toBe(facingFront);
+    await expect(wallpaper.locator('[data-depth="abbey"]')).toHaveCSS('transform', 'none');
   };
   const expectRest = async () => {
     await expect.poll(offsets).toEqual(atRest);
-    await expect.poll(foregroundTransform).toBe(facingFront);
   };
 
   if (isMobile) {
@@ -119,32 +105,177 @@ test('the cathedral wallpaper pans its individual layers by depth', async ({ pag
   await expectRest();
 });
 
-test('the wallpaper pans gently when the system requests reduced motion', async ({ page }) => {
+test('reduced motion uses the complete still and responds to preference changes', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const wallpaper = page.locator('[data-parallax]');
-  await expect(wallpaper).toHaveCSS('opacity', '1');
+  const painting = wallpaper.locator('.painting');
+  const foreground = wallpaper.locator('[data-depth="balustrade"]');
+  await expect(painting).toHaveCSS('background-image', /cathedral-(landscape|portrait|panorama)/);
+  await expect(wallpaper.locator('img[src]')).toHaveCount(0);
+  await page.mouse.move(1, 1);
+  await expect(foreground).toBeHidden();
 
-  const workspace = (await page.locator('.workspace').boundingBox())!;
-  await page.mouse.move(workspace.x + 1, workspace.y + 1);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(wallpaper).toHaveAttribute('data-ready', '');
+  await expect(foreground).toBeVisible();
+  await expect(wallpaper.locator('[data-depth="mist"]')).toHaveCSS('animation-name', /lake-mist/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(foreground).toBeHidden();
+  await expect(wallpaper.locator('[data-depth="mist"]')).toHaveCSS('animation-name', 'none');
+  await expect(painting).toHaveCSS('background-image', /cathedral-(landscape|portrait|panorama)/);
+});
 
-  const foreground = wallpaper.locator('[data-depth="foreground"]');
+test('desktop effects can be enabled for this site with reduced motion on', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const start = page.getByRole('button', { name: 'Start', exact: true });
+  await start.click();
+  const setting = page.getByLabel('Desktop effects');
+  await expect(setting).toHaveValue('system');
+  const plate = Promise.withResolvers<void>();
+  await page.route('**/abbey.*.webp', async (route) => {
+    await plate.promise;
+    await route.continue();
+  });
+  await setting.selectOption('on');
+  await start.click();
+  const scene = page.locator('[data-parallax]');
+  const foreground = scene.locator('[data-plane="balustrade"]');
+  await page.mouse.move(28, 100);
+  plate.resolve();
+  await expect(scene).toHaveAttribute('data-ready', '');
   await expect
-    .poll(() =>
-      foreground.evaluate((layer) => {
-        const [x, y] = getComputedStyle(layer).translate.split(' ').map(Number.parseFloat);
-        return x > 22 && x <= 24 && y > 8 && y <= 10;
-      }),
-    )
-    .toBe(true);
-  await expect(foreground).toHaveCSS('transform', 'none');
+    .poll(() => foreground.evaluate((el) => parseFloat(getComputedStyle(el).translate)))
+    .toBeGreaterThan(2);
+  const about = page.locator('[data-window="about"]');
+  const task = page.locator('[data-window-task="about"]');
+  // Observe actual painted frames even if a busy browser completes the motion between assertions.
+  await about.evaluate((el) => {
+    new MutationObserver(() => {
+      if (el.hasAttribute('data-genie'))
+        el.setAttribute('data-tested-genie', el.getAttribute('data-window-state')!);
+    }).observe(el, { attributes: true, attributeFilter: ['data-genie'] });
+  });
+  await about.getByRole('button', { name: 'Minimize About Me' }).click();
+  await expect(about).toBeHidden();
+  await expect(about).toHaveAttribute('data-tested-genie', 'minimized');
+  await task.click();
+  await expect(about).toHaveAttribute('data-tested-genie', 'open');
+  await page.reload();
+  await expect(scene).toHaveAttribute('data-ready', '');
+  await start.click();
+  await expect(setting).toHaveValue('on');
+  await setting.selectOption('system');
+  await expect(foreground).toBeHidden();
+  await page.reload();
+  await expect(scene.locator('img[src]')).toHaveCount(0);
+});
 
-  const facade = wallpaper.locator('[data-depth="facade"]');
-  const facadeX = () =>
-    facade.evaluate((layer) => Number.parseFloat(getComputedStyle(layer).translate));
-  const left = await facadeX();
-  await page.mouse.move(workspace.x + workspace.width - 1, workspace.y + 1);
-  await expect.poll(async () => left - (await facadeX())).toBeGreaterThan(15);
+test('opening the local preview in another browser carries its explicit effects setting', async ({
+  page,
+  browser,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?preview=desktop#about');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByLabel('Desktop effects').selectOption('on');
+  const shared = new URL(page.url());
+  expect(shared.searchParams.get('motion')).toBe('on');
+  expect(shared.searchParams.get('preview')).toBe('desktop');
+  expect(shared.hash).toBe('#about');
+
+  const external = await browser.newPage({ reducedMotion: 'reduce' });
+  try {
+    await external.goto(shared.href);
+    const scene = external.locator('[data-parallax]');
+    await expect(scene).toHaveAttribute('data-ready', '');
+    await expect(external).toHaveURL(shared.href);
+    await external.getByRole('button', { name: 'Start', exact: true }).click();
+    const setting = external.getByLabel('Desktop effects');
+    await expect(setting).toHaveValue('on');
+    await setting.selectOption('system');
+    await expect(external).toHaveURL(/\/\?preview=desktop#about$/);
+    await external.reload();
+    await expect(scene.locator('img[src]')).toHaveCount(0);
+    await expect(page.getByLabel('Desktop effects')).toHaveValue('on');
+  } finally {
+    await external.close();
+  }
+});
+
+test('an unavailable architectural plate leaves the whole wallpaper visible', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const missing = page.waitForEvent('requestfailed', (request) =>
+    /\/abbey\.[^/]+\.webp/.test(request.url()),
+  );
+  await page.route('**/abbey.*.webp', (route) => route.abort());
+  await page.goto('/');
+  await missing;
+  await expect(page.locator('[data-parallax] .painting')).toHaveCSS(
+    'background-image',
+    /cathedral-(landscape|portrait|panorama)/,
+  );
+  await expect(page.locator('[data-depth="sky"]')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeEnabled();
+});
+
+test('a slow compositor keeps depth and water with still atmospheric layers', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => frame((time) => callback(time * 10));
+  });
+  await page.goto('/');
+  const wallpaper = page.locator('[data-parallax]');
+  await expect(wallpaper).toHaveAttribute('data-quiet', '');
+  await expect(wallpaper.locator('[data-depth="cirrus"]')).toHaveCSS('animation-name', 'none');
+  await expect(wallpaper.locator('[data-depth="balustrade"]')).toBeVisible();
+  await expect(wallpaper.locator('canvas[data-painted]')).toHaveCount(2);
+});
+
+test('lake reflections move at rest, freeze for DOOM, and resume after minimizing', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const wallpaper = page.locator('[data-parallax]');
+  const water = wallpaper.locator('canvas[data-painted]');
+  await expect(water).toHaveCount(2);
+  const reflections = () =>
+    water.evaluateAll((bands) =>
+      bands.map((band) => {
+        const canvas = band as HTMLCanvasElement;
+        // The first patch contains moonlight, the second the reflection of a bridge lamp.
+        const x = canvas.width * (canvas.parentElement!.dataset.plane === 'lake' ? 0.67 : 0.39);
+        const pixels = canvas.getContext('2d')!.getImageData(x, canvas.height * 0.25, 24, 8).data;
+        return Array.from(pixels).join(',');
+      }),
+    );
+  const still = await reflections();
+  await expect
+    .poll(async () => (await reflections()).every((patch, i) => patch !== still[i]))
+    .toBe(true);
+  const game = page.locator('[data-window="doom"]');
+  await page
+    .getByRole('navigation', { name: 'Desktop shortcuts' })
+    .getByRole('link', { name: 'DOOM' })
+    .click();
+  await expect(wallpaper).toHaveAttribute('data-paused', '');
+  await expect(wallpaper.locator('[data-depth="cirrus"]')).toHaveCSS(
+    'animation-play-state',
+    'paused',
+  );
+  const frozen = await reflections();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 180)));
+  expect(await reflections()).toEqual(frozen);
+  await game.locator('[data-window-minimize]').click();
+  await expect(wallpaper).not.toHaveAttribute('data-paused', '');
+  await expect
+    .poll(async () => (await reflections()).some((patch, i) => patch !== frozen[i]))
+    .toBe(true);
 });
 
 test('desktop shortcut artwork forms a reachable arc above the taskbar', async ({
@@ -185,7 +316,7 @@ test('desktop shortcut artwork forms a reachable arc above the taskbar', async (
         }),
       ),
     )
-    .toEqual([true, true, true]);
+    .toEqual([true, true, true, true]);
   await expect(page.locator('[data-black-hole]')).toHaveCount(0);
 });
 
@@ -622,7 +753,7 @@ test('read an article and return home with valid metadata and assets', async ({
     (await page.locator('meta[property="og:image"]').getAttribute('content'))!,
   );
   expect(homeImage.origin).toBe(homeCanonical.origin);
-  expect(homeImage.pathname).toMatch(/\/midnight-cathedral\.[^/]+\.webp$/);
+  expect(homeImage.pathname).toMatch(/\/cathedral-landscape\.[^/]+\.webp$/);
   expect((await request.get(homeImage.pathname)).status()).toBe(200);
   await page
     .getByRole('region', { name: 'Blog Posts' })
@@ -733,14 +864,22 @@ test('robots, RSS, and sitemap agree on the published URLs', async ({
   test.skip(isMobile, 'Discovery files are identical on both viewports');
   await page.goto('/blog/');
   const canonical = new URL((await page.locator('link[rel="canonical"]').getAttribute('href'))!);
-  const articlePaths = await page
-    .getByRole('main')
-    .getByRole('link')
-    .evaluateAll((links) =>
-      links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
+  const articles = [];
+  for (const archive of ['/blog/', '/recipes/']) {
+    await page.goto(archive);
+    articles.push(
+      ...(await page.locator('main li').evaluateAll((items) =>
+        items.map((item) => ({
+          path: new URL(item.querySelector('a')!.href).pathname,
+          date: item.querySelector('time')!.dateTime,
+        })),
+      )),
     );
-  expect(articlePaths.length).toBeGreaterThan(0);
-  const articleURLs = articlePaths.map((path) => new URL(path, canonical).href);
+  }
+  expect(articles.length).toBeGreaterThan(0);
+  const articleURLs = articles
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(({ path }) => new URL(path, canonical).href);
 
   const robots = await request.get('/robots.txt');
   expect(robots.status()).toBe(200);
@@ -775,6 +914,7 @@ test('robots, RSS, and sitemap agree on the published URLs', async ({
     [
       new URL('/', canonical).href,
       canonical.href,
+      new URL('/recipes/', canonical).href,
       new URL('/play/doom/', canonical).href,
       ...articleURLs,
     ].sort(),
@@ -861,4 +1001,37 @@ test('folder fragments open the matching window in a new tab', async ({ page, is
     'aria-pressed',
     'true',
   );
+});
+
+test('Recipes opens as a desktop folder and its Genie study can be scrubbed and reversed', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const folder = page.getByRole('region', { name: 'Recipes', exact: true });
+  await page.getByRole('link', { name: 'Open Recipes', exact: true }).click();
+  await expect(folder).toBeVisible();
+  await folder.getByRole('button', { name: 'Minimize Recipes' }).click();
+  await expect(folder).toBeHidden();
+  await page.getByRole('button', { name: 'Recipes', exact: true }).click();
+  await folder.getByRole('link', { name: /The Genie Effect/ }).click();
+  await expect(page).toHaveURL('/recipes/the-genie-effect/');
+  await expect(page.getByRole('heading', { name: 'The Genie Effect', exact: true })).toBeVisible();
+  const slider = page.getByRole('slider', { name: 'Progress' });
+  const mesh = page.locator('[data-part="surface"]');
+  const initial = await mesh.getAttribute('d');
+  await slider.focus();
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveValue('45');
+  await expect(mesh).not.toHaveAttribute('d', initial!);
+  await page.getByRole('button', { name: 'Minimize', exact: true }).click();
+  await expect(slider).toHaveValue('100');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect.poll(() => slider.inputValue()).toBe('0');
+  await expect(page.getByRole('main').getByText('96 bands', { exact: true })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Recipes' }).click();
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'The Genie Effect' }),
+  ).toHaveAttribute('href', '/recipes/the-genie-effect/');
 });

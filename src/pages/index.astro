@@ -3,16 +3,15 @@ import { getCollection } from 'astro:content';
 import Layout from '@/layouts/main.astro';
 import DesktopParallax from '@/components/desktop-parallax.astro';
 import DesktopWindow from '@/components/desktop-window.astro';
-import wallpaper from '@/assets/desktop/midnight-cathedral.webp';
+import wallpaper from '@/assets/desktop/moonlit-lake/cathedral-landscape.webp';
 import aboutIcon from '@/assets/desktop/cathedral-about.webp';
 import postsIcon from '@/assets/desktop/cathedral-ledger.webp';
+import recipesIcon from '@/assets/desktop/recipe-folio.svg';
 import doomIcon from '@/assets/desktop/cathedral-doom.webp';
 import CathedralDock from '@/components/cathedral-dock.astro';
 import doomPreview from '@/assets/doom/relay-title.webp';
 
-const posts = (await getCollection('blog')).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-);
+const [posts, recipes] = await Promise.all([getCollection('blog'), getCollection('recipes')]);
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 const play = '/play/doom/';
 const doom = { id: 'doom', name: 'DOOM', icon: doomIcon, href: play, open: false };
@@ -20,7 +19,19 @@ const folders = [
   { id: 'about', name: 'About Me', icon: aboutIcon, href: '#about' },
   { id: 'posts', name: 'Blog Posts', icon: postsIcon, href: '#posts' },
 ];
-const shortcuts = [...folders, doom];
+const recipeFolder = {
+  id: 'recipes',
+  name: 'Recipes',
+  icon: recipesIcon,
+  href: '/recipes/',
+  open: false,
+};
+// Stored shortcut positions follow this order. Append new shortcuts after existing ones.
+const shortcuts = [...folders, doom, recipeFolder];
+const writingFolders = [
+  { folder: folders[1], entries: posts, path: '/blog/', link: 'Open Blog' },
+  { folder: recipeFolder, entries: recipes, path: '/recipes/', link: 'Open Recipes' },
+];
 ---
 
 <Layout
@@ -29,7 +40,7 @@ const shortcuts = [...folders, doom];
   description="ModernPunk's personal site, with a playable DOOM-inspired game and writing about graphics and web security."
   image={wallpaper}
 >
-  <div class="desktop" style={`--wallpaper: url(${wallpaper.src})`}>
+  <div class="desktop">
     <main class="workspace">
       <DesktopParallax />
       <div class="desktop-stage">
@@ -97,37 +108,41 @@ const shortcuts = [...folders, doom];
         </div>
       </DesktopWindow>
 
-      <DesktopWindow {...folders[1]}>
-        <img
-          slot="icon"
-          class="icon"
-          src={postsIcon.src}
-          width={postsIcon.width}
-          height={postsIcon.height}
-          alt=""
-        />
-        <ul class="files">
-          {posts.map(({ id, data }) => (
-            <li>
-              <a href={`/blog/${id}/`}>
-                <span class="icon document" aria-hidden="true" />
-                <span class="file-info">
-                  <strong>{data.title}</strong>
-                  <time datetime={data.pubDate.toISOString()}>{date.format(data.pubDate)}</time>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <div class="window-footer">
-          <span>
-            {posts.length} {posts.length === 1 ? 'file' : 'files'}
-          </span>
-          <a href="/blog/">
-            Open Blog <span aria-hidden="true">→</span>
-          </a>
-        </div>
-      </DesktopWindow>
+      {writingFolders.map(({ folder, entries, path, link }) => (
+        <DesktopWindow {...folder}>
+          <img
+            slot="icon"
+            class="icon"
+            src={folder.icon.src}
+            width={folder.icon.width}
+            height={folder.icon.height}
+            alt=""
+          />
+          <ul class="files">
+            {entries
+              .toSorted((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+              .map(({ id, data }) => (
+                <li>
+                  <a href={`${path}${id}/`}>
+                    <span class="icon document" aria-hidden="true" />
+                    <span class="file-info">
+                      <strong>{data.title}</strong>
+                      <time datetime={data.pubDate.toISOString()}>{date.format(data.pubDate)}</time>
+                    </span>
+                  </a>
+                </li>
+              ))}
+          </ul>
+          <div class="window-footer">
+            <span>
+              {entries.length} {entries.length === 1 ? 'file' : 'files'}
+            </span>
+            <a href={path}>
+              {link} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </DesktopWindow>
+      ))}
     </main>
 
     <CathedralDock apps={shortcuts} />
@@ -136,6 +151,7 @@ const shortcuts = [...folders, doom];
 
 <script>
   import { mountIconSlots } from '@/desktop/icon-slots';
+  import { mountMotionPreference } from '@/desktop/motion-preference';
   import { mountDesktop } from '@/desktop/windows';
 
   const desktop = document.querySelector<HTMLElement>('.desktop');
@@ -147,6 +163,7 @@ const shortcuts = [...folders, doom];
       if (state !== 'open') frame.contentWindow?.postMessage('doom:pause', location.origin);
     });
     desktop.dataset.enhanced = '';
+    mountMotionPreference(desktop);
     mountDesktop(desktop);
     mountIconSlots(desktop.querySelector<HTMLElement>('.shortcuts')!);
   }
@@ -197,7 +214,7 @@ const shortcuts = [...folders, doom];
   .workspace {
     --stage-height: max(35rem, calc(100svh - var(--taskbar-height)));
     --scene-height: calc(var(--stage-height) + var(--taskbar-height));
-    --wallpaper-scrim: linear-gradient(90deg, #0e0b20a6, #0e0b2040 43%, transparent 68%);
+    --wallpaper-scrim: linear-gradient(90deg, #0d0b1d5c, #0d0b1d18 43%, transparent 68%);
     touch-action: pan-y pinch-zoom;
     isolation: isolate;
     position: relative;
@@ -209,17 +226,6 @@ const shortcuts = [...folders, doom];
     margin-inline: auto;
     padding-inline: clamp(0.5rem, 3vw, 3rem);
     background: #0e0b16;
-  }
-
-  .workspace::before {
-    position: absolute;
-    z-index: -2;
-    inset: 0 0 auto;
-    height: var(--scene-height);
-    background:
-      var(--wallpaper-scrim),
-      var(--wallpaper) var(--wallpaper-position, center) / cover no-repeat;
-    content: '';
   }
 
   .desktop-stage {
@@ -253,6 +259,11 @@ const shortcuts = [...folders, doom];
   .shortcuts [data-folder='doom'] {
     --slot-column: 4;
     --slot-row: 2;
+  }
+
+  .shortcuts [data-folder='recipes'] {
+    --slot-column: 5;
+    --slot-row: 1;
   }
 
   .shortcuts a,
@@ -293,7 +304,7 @@ const shortcuts = [...folders, doom];
     filter: drop-shadow(0 0.35rem 0.45rem #06040f);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
+  .desktop[data-motion] {
     .shortcut-art {
       transition: transform 180ms ease-out;
     }
@@ -368,6 +379,11 @@ const shortcuts = [...folders, doom];
     .desktop[data-enhanced] .workspace :global([data-window='posts']) {
       left: auto;
       right: var(--folder-inset);
+    }
+
+    .desktop[data-enhanced] .workspace :global([data-window='recipes']) {
+      left: 22%;
+      top: calc(var(--stage-height) * 0.34);
     }
 
     .desktop[data-enhanced] .workspace :global([data-window='doom']) {
@@ -523,8 +539,7 @@ const shortcuts = [...folders, doom];
 
     .workspace {
       padding-inline: 0.7rem;
-      --wallpaper-position: 73% center;
-      --wallpaper-scrim: linear-gradient(#0d0a19ba, #0d0a1920 48%, #0d0a19a6);
+      --wallpaper-scrim: linear-gradient(#0d0a1959, #0d0a1920 48%, #0d0a197a);
     }
 
     .desktop-stage {
@@ -553,6 +568,10 @@ const shortcuts = [...folders, doom];
     .shortcuts [data-folder='doom'] {
       --slot-column: 4;
       --slot-row: 4;
+    }
+
+    .shortcuts [data-folder='recipes'] {
+      --slot-row: 3;
     }
 
     .workspace :global([data-window]) {

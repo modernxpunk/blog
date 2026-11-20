@@ -65,5 +65,13 @@ const { apps } = Astro.props;
         {name}
       </a>
     ))}
+    <label class="effects-setting">
+      Desktop effects
+      <select data-effects-setting>
+        <option value="system">Use system setting</option>
+        <option value="on">On</option>
+        <option value="off">Off</option>
+      </select>
+    </label>
   </nav>
 </footer>

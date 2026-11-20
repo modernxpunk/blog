@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-// Register seven more windows before the desktop mounts, through its ordinary DOM contract.
+// Register six more windows before the desktop mounts, through its ordinary DOM contract.
 function addWindows() {
   const workspace = document.querySelector<HTMLElement>('.workspace')!;
   const original = workspace.querySelector<HTMLElement>('[data-window="about"]')!;
@@ -9,7 +9,7 @@ function addWindows() {
     .querySelector<HTMLElement>('[data-window-task="about"]')!
     .closest('.dock-bay')!;
   const vine = document.querySelector('.wing-track .dock-vine')!;
-  for (let n = 4; n <= 10; n++) {
+  for (let n = 5; n <= 10; n++) {
     const id = 'fixture-' + n;
     const name = 'Window ' + n;
     const win = original.cloneNode(true) as HTMLElement;

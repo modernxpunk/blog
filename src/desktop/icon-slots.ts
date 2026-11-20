@@ -34,8 +34,9 @@ export function mountIconSlots(shortcuts: HTMLElement) {
     );
     if (
       Array.isArray(saved) &&
-      saved.length === icons.length &&
-      new Set(saved).size === icons.length &&
+      saved.length > 0 &&
+      saved.length <= icons.length &&
+      new Set(saved).size === saved.length &&
       saved.every(
         (slot) =>
           typeof slot === 'number' && Number.isInteger(slot) && slot >= 0 && slot < columns * rows,
@@ -45,31 +46,47 @@ export function mountIconSlots(shortcuts: HTMLElement) {
     }
   }
 
+  function completeSlots(saved: number[], defaults: number[]) {
+    for (const preferred of defaults.slice(saved.length)) {
+      let slot = preferred;
+      while (saved.includes(slot)) slot = (slot + 1) % (columns * rows);
+      saved.push(slot);
+    }
+    return saved;
+  }
+
   function readLayout(defaults: number[]) {
     try {
       const saved = readSlots(columns, rows);
-      if (saved) return saved;
+      if (saved) return completeSlots(saved, defaults);
 
       const [oldColumns, oldRows] = columns > 9 ? [9, 5] : [5, 4];
       const oldSlots = readSlots(oldColumns, oldRows);
       if (oldSlots) {
-        return oldSlots.map((slot) => {
-          const oldColumn = slot % oldColumns;
-          const oldRow = Math.floor(slot / oldColumns);
-          const column = Math.floor(((oldColumn + 0.5) / oldColumns) * columns);
-          const row = Math.floor(((oldRow + 0.5) / oldRows) * rows);
-          return row * columns + column;
-        });
+        return completeSlots(
+          oldSlots.map((slot) => {
+            const oldColumn = slot % oldColumns;
+            const oldRow = Math.floor(slot / oldColumns);
+            const column = Math.floor(((oldColumn + 0.5) / oldColumns) * columns);
+            const row = Math.floor(((oldRow + 0.5) / oldRows) * rows);
+            return row * columns + column;
+          }),
+          defaults,
+        );
       }
 
       const order: unknown = JSON.parse(localStorage.getItem(legacyOrderKey) ?? 'null');
       if (
         Array.isArray(order) &&
-        order.length === icons.length &&
-        new Set(order).size === icons.length &&
-        icons.every((icon) => order.includes(icon.dataset.folder))
+        order.length > 0 &&
+        order.length <= icons.length &&
+        new Set(order).size === order.length &&
+        icons.slice(0, order.length).every((icon) => order.includes(icon.dataset.folder))
       ) {
-        return icons.map((icon) => defaults[order.indexOf(icon.dataset.folder)]);
+        return completeSlots(
+          icons.slice(0, order.length).map((icon) => defaults[order.indexOf(icon.dataset.folder)]),
+          defaults,
+        );
       }
     } catch {
       // The shortcuts remain usable when browser storage is unavailable.

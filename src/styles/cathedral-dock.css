@@ -48,7 +48,6 @@
   bottom: 25%;
   left: 59.6%;
   translate: -50% 50%;
-  transition: color 150ms;
 }
 .start-button:is(:hover, :focus-visible) span,
 .taskbar:has(.start-menu:popover-open) .start-button span {
@@ -168,16 +167,41 @@
   object-fit: contain;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+.effects-setting {
+  display: none;
+}
+.desktop[data-enhanced] .effects-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  padding: 0.65rem 0.35rem 0.25rem;
+  border-top: 1px solid var(--seam);
+  font-size: 0.8rem;
+}
+.effects-setting select {
+  color-scheme: dark;
+  padding: 0.25rem;
+  background: #241c2e;
+  border: 1px solid var(--seam);
+  color: var(--ink);
+}
+
+:where(.desktop[data-motion]) {
   .start-menu:popover-open {
     animation: start-reveal 155ms ease-out;
   }
 
-  @keyframes start-reveal {
-    from {
-      opacity: 0;
-      translate: 0 0.35rem;
-    }
+  .start-button span {
+    transition: color 150ms;
+  }
+}
+
+@keyframes start-reveal {
+  from {
+    opacity: 0;
+    translate: 0 0.35rem;
   }
 }
 
@@ -205,12 +229,6 @@
     width: calc(100% - var(--taskbar-height) * 0.14);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .start-button span {
-    transition: none;
-  }
-}
-
 .dock-bay {
   position: relative;
   flex: 1 0 0px;
@@ -287,7 +305,7 @@
   outline: 2px solid var(--desktop-focus);
   outline-offset: -3px;
 }
-@media (prefers-reduced-motion: no-preference) {
+:where(.desktop[data-motion]) {
   [data-dock-ready] .dock-bay {
     transition:
       flex-grow var(--dock-motion),

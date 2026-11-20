@@ -1,0 +1,78 @@
+---
+import { type CollectionEntry, getCollection, render } from 'astro:content';
+import Layout from '@/layouts/main.astro';
+
+export async function getStaticPaths() {
+  return (await getCollection('recipes')).map((recipe) => ({
+    params: { slug: recipe.id },
+    props: recipe,
+  }));
+}
+
+type Props = CollectionEntry<'recipes'>;
+const recipe = Astro.props;
+const { title, description, pubDate } = recipe.data;
+const { Content } = await render(recipe);
+---
+
+<Layout title={title} description={description} article={{ pubDate }}>
+  <main class="recipe">
+    <article>
+      <header>
+        <a href="/recipes/">← Recipes</a>
+        <time datetime={pubDate.toISOString()}>
+          {pubDate.toLocaleDateString('en', { dateStyle: 'long', timeZone: 'UTC' })}
+        </time>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </header>
+      <div class="recipe-body prose">
+        <Content />
+      </div>
+    </article>
+  </main>
+</Layout>
+
+<style>
+  .recipe {
+    max-width: 47rem;
+    padding: clamp(2rem, 5vw, 4rem) 1.25rem 5rem;
+    margin-inline: auto;
+  }
+  header {
+    margin-bottom: 1.6rem;
+  }
+  header a {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+  header time {
+    float: right;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+  h1 {
+    margin: 1.15rem 0 0.6rem;
+    font:
+      500 clamp(2.6rem, 8vw, 4.6rem)/1 Georgia,
+      serif;
+    letter-spacing: -0.04em;
+  }
+  header p {
+    max-width: 53ch;
+    color: var(--muted);
+    font-size: clamp(1.05rem, 2vw, 1.2rem);
+    line-height: 1.55;
+  }
+  .recipe-body :global(h2) {
+    font:
+      500 1.65rem/1.2 Georgia,
+      serif;
+    margin: 1.65rem 0 0.55rem;
+  }
+  .recipe-body :global(pre) {
+    padding: 1rem;
+    font-size: 0.83rem;
+    overflow-x: auto;
+  }
+</style>

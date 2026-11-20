@@ -5,13 +5,13 @@ contributed MDX before building because it can execute code.
 
 ## Publishing flow
 
-1. `src/content.config.ts` validates the frontmatter for posts in `src/content/blog/`.
+1. `src/content.config.ts` validates the frontmatter for posts in `src/content/blog/` and short code recipes in `src/content/recipes/`.
    Write dates as quoted `YYYY-MM-DD` strings so invalid dates fail the build.
-2. `src/pages/index.astro` builds the desktop homepage with About Me, a Blog Posts
-   folder, and a DOOM window that loads the shared game from `/play/doom/` on first
+2. `src/pages/index.astro` builds the desktop homepage with About Me, Blog Posts and Recipes
+   folders, and a DOOM window that loads the shared game from `/play/doom/` on first
    launch. The standalone route also works as a direct link. `/blog/` is the full article
-   index. The homepage folder, blog index, and RSS list posts newest first.
-   `src/pages/blog/[...slug].astro` builds one page per collection ID. Links to
+   index. Each folder and its index list entries newest first. The site RSS includes both collections.
+   `src/pages/blog/[...slug].astro` builds one page per blog ID. Recipes use the matching route under `src/pages/recipes/`. Links to
    pages use a trailing slash.
 3. `src/layouts/main.astro` provides the shared page layout.
    `src/components/base-head.astro` renders canonical URLs, social metadata, and

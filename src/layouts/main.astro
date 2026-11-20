@@ -7,7 +7,8 @@ type Props = Partial<ComponentProps<typeof BaseHead>> & { desktop?: boolean };
 
 const { title = SITE_TITLE, description = SITE_DESCRIPTION, desktop, ...metadata } = Astro.props;
 const path = Astro.url.pathname;
-const blogCurrent = path === '/blog/' ? 'page' : path.startsWith('/blog/') ? 'location' : undefined;
+const current = (href: string) =>
+  path === href ? 'page' : path.startsWith(href) ? 'location' : undefined;
 ---
 
 <!doctype html>
@@ -22,8 +23,11 @@ const blogCurrent = path === '/blog/' ? 'page' : path.startsWith('/blog/') ? 'lo
           <a href="/" aria-current={path === '/' ? 'page' : undefined}>
             modernpunk
           </a>
-          <a href="/blog/" aria-current={blogCurrent}>
+          <a href="/blog/" aria-current={current('/blog/')}>
             Blog
+          </a>
+          <a href="/recipes/" aria-current={current('/recipes/')}>
+            Recipes
           </a>
         </nav>
       </header>

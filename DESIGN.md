@@ -195,7 +195,7 @@ The hero and chapter content share a 100rem maximum width and fluid gutters. On 
 
 ### Midnight cathedral desktop
 
-The cathedral wallpaper uses ten depth layers. The sky moves the least. The towers, buttresses, rose-window facade, and arcade shift in small increments to keep the stonework connected. The reflected light, islets, and shoreline share a subtle perspective change as the camera tilts. Parallax starts on by default. The system reduced motion preference uses a shorter pan and removes the tilt. The shortcut art casts a soft shadow. Active windows deepen the frame shadow and brighten the title rail.
+The wallpaper uses eight registered paintings. Wind carries cirrus across the moonlit sky, haze behind the bridge and mist in front of its piers. The lake and pier reflections ripple independently at their respective depths. Amber lights and sparse drifting motes follow their sources. Near rocks and the gargoyle terrace move furthest. Portrait and panoramic views have their own framing. Reduced motion displays the matching still. The shortcut art casts a soft shadow. Active windows deepen the frame shadow and brighten the title rail.
 
 ### The Math Behind DOOM
 

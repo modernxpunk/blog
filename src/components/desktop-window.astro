@@ -141,6 +141,22 @@ const { id, name, open = true } = Astro.props;
     display: none;
   }
 
+  .window[data-genie],
+  .window[data-genie-waiting] {
+    pointer-events: none;
+  }
+
+  .window[data-genie-waiting] {
+    opacity: 0;
+  }
+  .window[data-genie] {
+    background: transparent;
+  }
+  .window[data-genie]::before,
+  .window[data-genie] > :not(canvas) {
+    opacity: 0;
+  }
+
   .titlebar {
     position: relative;
     display: flex;

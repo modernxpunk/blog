@@ -1,0 +1,41 @@
+---
+title: The Genie Effect
+description: Give the bottom of a window a head start and the whole thing bends into the dock. Here’s how it works on this desktop.
+pubDate: '2026-11-20'
+---
+
+import GenieStudy from '@/components/genie-study.astro';
+
+<GenieStudy />
+
+## Give the two edges different clocks
+
+Imagine pulling the bottom corner of a tea towel through a brass ring. The hem reaches the ring while the far edge is still spread wide. A window can do the same trick if each horizontal row gets its own share of the pull.
+
+In this implementation the edge nearest the dock starts immediately and arrives 70% of the way through the animation. The far edge waits through the first 17%. Set the slider to **44%**. The title bar still spans 78% of its original width. The bottom edge is already down to 40%.
+
+## Bend one row
+
+Here’s the horizontal part for a dock below the window. Pass in two rectangles, the animation progress, and the row you want to draw. Both progress and row run from 0 to 1. Row 0 is the title bar.
+
+```js
+function rowBounds(from, dock, progress, row) {
+  const mix = (a, b, t) => a + (b - a) * t;
+  const ease = (n) => {
+    const t = Math.max(0, Math.min(1, n));
+    return t * t * (3 - 2 * t);
+  };
+
+  const top = ease((progress - 0.17) / 0.83);
+  const bottom = ease(progress / 0.7);
+  const pull = mix(top, bottom, ease(row));
+  return {
+    left: mix(from.left, dock.left, pull),
+    width: mix(from.width, dock.width, pull),
+  };
+}
+```
+
+That last `ease(row)` gives the sheet its S-shaped sides. Rows near either edge take nearly the same path as their neighbors. Halfway down, the pull changes fastest. For height, move the top and bottom toward the dock on their own clocks, then fit the rows between them.
+
+The desktop takes a snapshot of the open window and maps it across **96 bands**. Each row keeps its place in the snapshot as its on-screen position changes, so the title and artwork bend with the frame. The whole trip takes **620 milliseconds**. Restoring the window runs the same animation backward.
