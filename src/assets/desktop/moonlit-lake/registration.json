@@ -5,71 +5,95 @@
     "portrait": 620,
     "panorama": 2240
   },
+  "guardian": {
+    "box": [1322, 477, 178],
+    "size": 1254,
+    "parts": [
+      {
+        "name": "wing",
+        "rect": [431, 6, 700, 1207],
+        "pivot": [580, 490]
+      },
+      {
+        "name": "body",
+        "rect": [163, 427, 857, 802]
+      },
+      {
+        "name": "head",
+        "rect": [99, 143, 529, 535],
+        "pivot": [440, 483]
+      }
+    ]
+  },
   "plates": [
     {
       "name": "sky",
-      "depth": 0.035,
+      "depth": 0.025,
       "landscape": [0, 0, 1672],
-      "portrait": [-810, 0, 1672],
-      "panorama": [0, -12, 2240]
+      "portrait": [-721, 0, 1672],
+      "panorama": [0, 0, 2240]
     },
     {
       "name": "cirrus",
-      "depth": 0.08,
-      "opacity": 0.17,
-      "landscape": [375, -66, 1120],
-      "portrait": [-435, -66, 1120],
-      "panorama": [500, -102, 1500]
+      "depth": 0.07,
+      "opacity": 0.19,
+      "landscape": [280, -78, 1075],
+      "portrait": [-409, -70, 1000],
+      "panorama": [406, -127, 1530]
     },
     {
       "name": "lake",
-      "depth": 0.15,
-      "waterline": 493,
-      "landscape": [0, 255, 1672],
-      "portrait": [-816, 255, 1672],
-      "panorama": [0, 90, 2240]
+      "depth": 0.16,
+      "waterline": 527,
+      "landscape": [0, 288, 1672],
+      "portrait": [-550, 288, 1672],
+      "panorama": [0, 131, 2240]
     },
     {
       "name": "inlet-haze",
-      "depth": 0.27,
-      "opacity": 0.44,
-      "landscape": [212, 423, 1100],
-      "portrait": [-580, 431, 1050],
-      "panorama": [638, 391, 1210]
+      "depth": 0.24,
+      "opacity": 0.28,
+      "landscape": [-67, 425, 1090],
+      "portrait": [-442, 427, 1040],
+      "panorama": [252, 344, 1420]
     },
     {
       "name": "abbey",
-      "depth": 0.39,
-      "waterline": 749,
+      "depth": 0.4,
+      "waterline": 878,
       "lights": {
-        "glass": [930, 160, 582, 335],
-        "lanterns": [106, 501, 1048, 248]
+        "glass": [885, 180, 255, 301],
+        "lanterns": [240, 406, 1130, 335]
       },
-      "landscape": [209, 42, 1463],
-      "portrait": [-568, 151, 1248],
-      "panorama": [748, 36, 1492]
+      "cascade": [596, 546, 535, 334],
+      "landscape": [232, 0, 1440],
+      "portrait": [-572, 0, 1440],
+      "panorama": [800, 0, 1440]
     },
     {
       "name": "mist",
-      "depth": 0.52,
-      "opacity": 0.68,
-      "landscape": [0, 634, 1672],
-      "portrait": [-720, 658, 1380],
-      "panorama": [0, 593, 2240]
-    },
-    {
-      "name": "bank",
-      "depth": 0.87,
-      "landscape": [0, 546, 485],
-      "portrait": [-50, 736, 255],
-      "panorama": [0, 490, 552]
+      "depth": 0.54,
+      "opacity": 0.49,
+      "landscape": [35, 728, 1490],
+      "portrait": [-618, 765, 1280],
+      "panorama": [142, 731, 1960]
     },
     {
       "name": "balustrade",
+      "depth": 0.94,
+      "landscape": [0, 0, 1672],
+      "portrait": [-997, 0, 1672],
+      "panorama": [0, -320, 2240]
+    },
+    {
+      "name": "bank",
       "depth": 1,
-      "landscape": [712, 514, 960],
-      "portrait": [-52, 639, 677],
-      "panorama": [1200, 479, 1040]
+      "lights": {
+        "flame": [132, 323, 239, 244]
+      },
+      "landscape": [45, 552, 405],
+      "portrait": [-37, 690, 274],
+      "panorama": [-21, 456, 504]
     }
   ]
 }

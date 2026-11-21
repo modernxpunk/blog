@@ -16,7 +16,7 @@ async function xmlLinks(page: Page, request: APIRequestContext, path: string, se
 }
 
 test('the cathedral wallpaper pans its individual layers by depth', async ({ page, isMobile }) => {
-  const depthOrder = ['sky', 'cirrus', 'lake', 'inlet-haze', 'abbey', 'mist', 'bank', 'balustrade'];
+  const depthOrder = ['sky', 'cirrus', 'lake', 'inlet-haze', 'abbey', 'mist', 'balustrade', 'bank'];
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => localStorage.setItem('modernpunk-parallax', 'off'));
   await page.goto('/');
@@ -87,6 +87,10 @@ test('the cathedral wallpaper pans its individual layers by depth', async ({ pag
     await expectDepth(1);
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expectRest();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const coverage = await wallpaper.boundingBox();
+    expect(coverage!.y).toBe(0);
+    expect(coverage!.height).toBeGreaterThanOrEqual(page.viewportSize()!.height);
     return;
   }
 
@@ -105,9 +109,10 @@ test('the cathedral wallpaper pans its individual layers by depth', async ({ pag
   await expectRest();
 });
 
-test('reduced motion uses the complete still and responds to preference changes', async ({
+test('system mode uses the complete still and responds to reduced-motion changes', async ({
   page,
 }) => {
+  await page.addInitScript(() => localStorage.setItem('modernpunk-desktop-effects', 'system'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const wallpaper = page.locator('[data-parallax]');
@@ -128,20 +133,18 @@ test('reduced motion uses the complete still and responds to preference changes'
   await expect(painting).toHaveCSS('background-image', /cathedral-(landscape|portrait|panorama)/);
 });
 
-test('desktop effects can be enabled for this site with reduced motion on', async ({ page }) => {
+test('desktop effects default to on and remember a different choice after reload', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  const start = page.getByRole('button', { name: 'Start', exact: true });
-  await start.click();
-  const setting = page.getByLabel('Desktop effects');
-  await expect(setting).toHaveValue('system');
   const plate = Promise.withResolvers<void>();
   await page.route('**/abbey.*.webp', async (route) => {
     await plate.promise;
     await route.continue();
   });
-  await setting.selectOption('on');
-  await start.click();
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const start = page.getByRole('button', { name: 'Start', exact: true });
+  const setting = page.getByLabel('Desktop effects');
   const scene = page.locator('[data-parallax]');
   const foreground = scene.locator('[data-plane="balustrade"]');
   await page.mouse.move(28, 100);
@@ -172,6 +175,14 @@ test('desktop effects can be enabled for this site with reduced motion on', asyn
   await expect(foreground).toBeHidden();
   await page.reload();
   await expect(scene.locator('img[src]')).toHaveCount(0);
+  await start.click();
+  await expect(setting).toHaveValue('system');
+  await setting.selectOption('off');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  await start.click();
+  await expect(setting).toHaveValue('off');
+  await expect(scene.locator('img[src]')).toHaveCount(0);
 });
 
 test('opening the local preview in another browser carries its explicit effects setting', async ({
@@ -180,6 +191,7 @@ test('opening the local preview in another browser carries its explicit effects 
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?preview=desktop#about');
+  await expect(page).toHaveURL('/?preview=desktop&motion=on#about');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByLabel('Desktop effects').selectOption('on');
   const shared = new URL(page.url());
@@ -189,6 +201,10 @@ test('opening the local preview in another browser carries its explicit effects 
 
   const external = await browser.newPage({ reducedMotion: 'reduce' });
   try {
+    await external.addInitScript(() => {
+      if (!localStorage.getItem('modernpunk-desktop-effects'))
+        localStorage.setItem('modernpunk-desktop-effects', 'off');
+    });
     await external.goto(shared.href);
     const scene = external.locator('[data-parallax]');
     await expect(scene).toHaveAttribute('data-ready', '');
@@ -236,6 +252,60 @@ test('a slow compositor keeps depth and water with still atmospheric layers', as
   await expect(wallpaper.locator('canvas[data-painted]')).toHaveCount(2);
 });
 
+test('the painted waterfalls remain visible while the GPU current recovers', async ({ page }) => {
+  await page.goto('/');
+  const scene = page.locator('[data-parallax][data-ready]');
+  const falls = scene.locator('canvas[data-cascade]');
+  await expect(scene.locator('[data-depth="abbey"]')).toBeVisible();
+  const webgl = await falls.evaluate((el) =>
+    Boolean((el as HTMLCanvasElement).getContext('webgl')),
+  );
+  if (!webgl) {
+    await expect(falls).not.toHaveAttribute('data-flowing', '');
+    return;
+  }
+  await expect(falls).toHaveAttribute('data-flowing', '');
+  const extension = await falls.evaluateHandle((el) =>
+    (el as HTMLCanvasElement).getContext('webgl')!.getExtension('WEBGL_lose_context'),
+  );
+  if (await extension.evaluate((value) => value !== null)) {
+    await extension.evaluate((ext) => ext!.loseContext());
+    await expect(falls).not.toHaveAttribute('data-flowing', '');
+    await expect(scene.locator('[data-depth="abbey"]')).toBeVisible();
+    await extension.evaluate((ext) => ext!.restoreContext());
+    await expect(falls).toHaveAttribute('data-flowing', '');
+  }
+  await extension.dispose();
+});
+
+test('the guardian turns and flexes its wing around a stationary perch', async ({ page }) => {
+  await page.goto('/');
+  const guardian = page.locator('[data-ready] [data-guardian]');
+  await expect(guardian).toBeVisible();
+  const poses = await guardian.evaluate((rig) => {
+    for (const animation of rig.getAnimations({ subtree: true })) animation.pause();
+    const sample = (name: string, phase: number) => {
+      const part = rig.querySelector<HTMLElement>(`[data-limb="${name}"]`)!;
+      const [animation] = part.getAnimations();
+      if (animation) {
+        const timing = animation.effect!.getTiming();
+        animation.currentTime = Number(timing.duration) * phase + (timing.delay ?? 0);
+      }
+      const { x, y, width, height } = part.getBoundingClientRect();
+      return { box: [x, y, width, height], decoded: part.querySelector('img')!.naturalWidth > 0 };
+    };
+    const neutral = ['body', 'head', 'wing'].map((part) => sample(part, 0.05));
+    const turned = [sample('body', 0), sample('head', 0.28), sample('wing', 0.39)];
+    return { neutral, turned };
+  });
+  expect(poses.neutral.every((part) => part.decoded)).toBe(true);
+  expect(poses.turned[0].box).toEqual(poses.neutral[0].box);
+  for (const i of [1, 2])
+    expect(
+      poses.turned[i].box.some((value, j) => Math.abs(value - poses.neutral[i].box[j]) > 1),
+    ).toBe(true);
+});
+
 test('lake reflections move at rest, freeze for DOOM, and resume after minimizing', async ({
   page,
 }) => {
@@ -264,6 +334,7 @@ test('lake reflections move at rest, freeze for DOOM, and resume after minimizin
     .getByRole('link', { name: 'DOOM' })
     .click();
   await expect(wallpaper).toHaveAttribute('data-paused', '');
+  await expect(wallpaper.locator('[data-limb="head"]')).toHaveCSS('animation-play-state', 'paused');
   await expect(wallpaper.locator('[data-depth="cirrus"]')).toHaveCSS(
     'animation-play-state',
     'paused',
@@ -273,6 +344,10 @@ test('lake reflections move at rest, freeze for DOOM, and resume after minimizin
   expect(await reflections()).toEqual(frozen);
   await game.locator('[data-window-minimize]').click();
   await expect(wallpaper).not.toHaveAttribute('data-paused', '');
+  await expect(wallpaper.locator('[data-limb="head"]')).toHaveCSS(
+    'animation-play-state',
+    'running',
+  );
   await expect
     .poll(async () => (await reflections()).some((patch, i) => patch !== frozen[i]))
     .toBe(true);
@@ -452,7 +527,7 @@ test('DOOM fits the desktop window and pauses when minimized', async ({ page, is
   await expect(shell).toBeHidden();
   await expect(iframe).not.toHaveAttribute('src');
   await shortcut.click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/?motion=on');
   await expect(shell).toBeVisible();
   const frame = iframe.contentFrame();
   const game = frame.locator('[data-doom-game]');
@@ -602,7 +677,7 @@ test('desktop shortcuts snap to empty slots, swap, and retain their positions', 
   await expect.poll(() => slot(about)).toEqual(blogSlot);
   await expect.poll(() => slot(blog)).toEqual(emptySlot);
   await expect(shell).toBeHidden();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/?motion=on');
   await page.reload();
   await expect.poll(() => slot(about)).toEqual(blogSlot);
   await expect.poll(() => slot(blog)).toEqual(emptySlot);
@@ -617,6 +692,7 @@ test('windows animate to and from their task button without a stale hide', async
   isMobile,
 }) => {
   test.skip(isMobile, 'Desktop motion is checked with explicit timing');
+  await page.addInitScript(() => localStorage.setItem('modernpunk-desktop-effects', 'system'));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const shell = page.locator('[data-window="about"]');
@@ -836,7 +912,7 @@ test('read an article and return home with valid metadata and assets', async ({
   await page.getByRole('banner').getByRole('link', { name: 'Blog', exact: true }).click();
   await expect(page).toHaveURL('/blog/');
   await page.getByRole('banner').getByRole('link', { name: 'modernpunk', exact: true }).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/?motion=on');
   await expect(
     page
       .getByRole('region', { name: 'Blog Posts' })
@@ -988,7 +1064,7 @@ test('folder fragments open the matching window in a new tab', async ({ page, is
       ]).then(([opened]) => opened);
   if (isMobile) await tab.goto('/#posts');
 
-  await expect(tab).toHaveURL('/#posts');
+  await expect(tab).toHaveURL('/?motion=on#posts');
   const tasks = tab.getByRole('group', { name: 'Open windows' });
   await expect(tasks.getByRole('button', { name: 'Blog Posts', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -1024,7 +1100,13 @@ test('Recipes opens as a desktop folder and its Genie study can be scrubbed and 
   await slider.press('ArrowRight');
   await expect(slider).toHaveValue('45');
   await expect(mesh).not.toHaveAttribute('d', initial!);
-  await page.getByRole('button', { name: 'Minimize', exact: true }).click();
+  const beforeFirstFrame = await page
+    .getByRole('button', { name: 'Minimize', exact: true })
+    .evaluate((button) => {
+      (button as HTMLButtonElement).click();
+      return document.querySelector<HTMLInputElement>('[data-genie-study] input')!.valueAsNumber;
+    });
+  expect(beforeFirstFrame).toBe(45);
   await expect(slider).toHaveValue('100');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.getByRole('button', { name: 'Restore', exact: true }).click();

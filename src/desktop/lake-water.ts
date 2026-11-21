@@ -1,5 +1,9 @@
+import { cascadeFlow } from './cascade-flow';
+
 // Refract only the painted water under each shoreline, at the depth of its own source.
 export function lakeWater(painting: HTMLElement, signal: AbortSignal) {
+  const cascade = painting.querySelector<HTMLCanvasElement>('canvas[data-cascade]')!;
+  const flow = cascadeFlow(cascade, signal);
   let running = false;
   let timer = 0;
   const canvases = [...painting.querySelectorAll<HTMLCanvasElement>('canvas[data-waterline]')];
@@ -52,6 +56,7 @@ export function lakeWater(painting: HTMLElement, signal: AbortSignal) {
     const time = (elapsed + now - started) / 1000;
     let painted = false;
     for (const band of bands) painted = band(time) || painted;
+    flow(time);
     // At most 20 updates/second, less on a busy renderer. CSS camera motion stays independent.
     timer = painted ? window.setTimeout(draw, Math.max(50, (performance.now() - now) * 6)) : 0;
   };

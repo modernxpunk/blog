@@ -1,0 +1,283 @@
+---
+import { getImage } from 'astro:assets';
+import scene from '../assets/desktop/moonlit-lake/registration.json';
+import sequence from '../assets/desktop/moonlit-lake/guardian-wingbeat.json';
+import sheet from '../assets/desktop/moonlit-lake/guardian-wingbeat.webp';
+import terrace from '../assets/desktop/moonlit-lake/balustrade.webp';
+
+const textures = import.meta.glob<{ default: ImageMetadata }>(
+  '../assets/desktop/moonlit-lake/guardian-*.webp',
+  { eager: true },
+);
+const {
+  box: [x, y, width],
+  size,
+  parts,
+} = scene.guardian;
+const compact = await getImage({ src: sheet, width: sheet.width / 2, format: 'webp', quality: 90 });
+const [sx, sy, sw, sh] = sequence.rect;
+const wing = parts.find((part) => part.name === 'wing')!;
+const wingRegion = `left:${(100 * sx) / wing.rect[2]}%;top:${(100 * sy) / wing.rect[3]}%;width:${(100 * sw) / wing.rect[2]}%;height:${(100 * sh) / wing.rect[3]}%;--sheet-width:${100 * sequence.columns}%;--sheet-height:${100 * sequence.rows}%`;
+const limbs = await Promise.all(
+  parts.map(async ({ name, rect: [left, top, w, h], pivot }) => {
+    const image = textures[`../assets/desktop/moonlit-lake/guardian-${name}.webp`].default;
+    const small = await getImage({
+      src: image,
+      width: Math.round(w / 2),
+      format: 'webp',
+      quality: 91,
+    });
+    const joint = pivot && [(pivot[0] - left) / w, (pivot[1] - top) / h];
+    return {
+      name,
+      image,
+      srcset: `${small.src} ${small.attributes.width}w, ${image.src} ${w}w`,
+      sizes: `max(${(12 * w) / size}vw, ${(22 * w) / size}vh)`,
+      style: `aspect-ratio:${w}/${h};left:${(100 * left) / size}%;top:${(100 * top) / size}%;width:${(100 * w) / size}%;${joint ? `transform-origin:${100 * joint[0]}% ${100 * joint[1]}%` : ''}`,
+    };
+  }),
+);
+---
+
+<div
+  class="guardian"
+  data-guardian
+  style={`left:${(100 * x) / terrace.width}%;top:${(100 * y) / terrace.height}%;width:${(100 * width) / terrace.width}%`}
+>
+  {limbs.map(({ name, image, srcset, sizes, style }) => (
+    <div data-limb={name} style={style}>
+      <div class="articulation">
+        <img
+          data-src={image.src}
+          data-srcset={srcset}
+          sizes={sizes}
+          width={image.width}
+          height={image.height}
+          alt=""
+          draggable="false"
+        />
+        {name === 'wing' && (
+          <span
+            class="wing-sequence"
+            data-wing-sequence={sheet.src}
+            data-srcset={`${compact.src} ${compact.attributes.width}w, ${sheet.src} ${sheet.width}w`}
+            data-sizes={`max(${(12 * sw * sequence.columns) / size}vw, ${(22 * sw * sequence.columns) / size}vh)`}
+            style={wingRegion}
+          />
+        )}
+        {name === 'head' && (
+          <svg class="eye" viewBox="0 0 529 535" aria-hidden="true" focusable="false">
+            <defs>
+              <clipPath id="guardian-socket">
+                <path d="M120 185 Q123 172 140 167 Q150 165 156 169 Q146 185 131 188 Q124 190 120 185Z" />
+              </clipPath>
+              <radialGradient id="guardian-ember">
+                <stop stop-color="#ffb38a" />
+                <stop offset=".45" stop-color="#ef6156" />
+                <stop offset="1" stop-color="#8b2633" />
+              </radialGradient>
+              <radialGradient id="guardian-bloom">
+                <stop stop-color="#f46a61" stop-opacity=".58" />
+                <stop offset=".5" stop-color="#b73546" stop-opacity=".27" />
+                <stop offset="1" stop-color="#a8263e" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="guardian-lid" x2=".3" y2="1">
+                <stop stop-color="#84808e" />
+                <stop offset=".37" stop-color="#696370" />
+                <stop offset=".82" stop-color="#4a444f" />
+                <stop offset="1" stop-color="#26222d" />
+              </linearGradient>
+            </defs>
+            <ellipse
+              class="eye-light"
+              cx="137"
+              cy="177"
+              rx="39"
+              ry="22"
+              fill="url(#guardian-bloom)"
+              transform="rotate(-22 137 177)"
+            />
+            <g clip-path="url(#guardian-socket)">
+              <path d="M116 161h46v32h-46z" fill="#602d39" />
+              <g class="iris">
+                <circle cx="137" cy="177" r="10.5" fill="url(#guardian-ember)" />
+                <path d="M137 169q4 5.5-1 15-3-9 1-15" fill="#321c2a" />
+                <circle cx="134.5" cy="173.5" r="2.8" fill="#ffdbad" />
+              </g>
+              <g class="eyelid">
+                <path d="M115 139h50v28q-19 19-48 23z" fill="url(#guardian-lid)" />
+                <path d="M116 189q28-4 48-23" fill="none" stroke="#25212b" stroke-width="2.5" />
+              </g>
+            </g>
+          </svg>
+        )}
+      </div>
+    </div>
+  ))}
+</div>
+
+<style>
+  .guardian {
+    position: absolute;
+    aspect-ratio: 1;
+    transform-origin: 46% 97.5%;
+  }
+  [data-limb],
+  .articulation,
+  img,
+  .eye {
+    position: absolute;
+  }
+  .articulation,
+  img,
+  .eye {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: inherit;
+  }
+  img,
+  .eye {
+    display: block;
+  }
+  [data-limb='body'] {
+    transform-origin: 49% 99%;
+  }
+  .articulation {
+    transition: transform 0.48s ease-out;
+  }
+  [data-limb='head'] .articulation {
+    transform: perspective(240px) rotateY(var(--gaze-yaw, 0deg)) rotate(var(--gaze-tilt, 0deg));
+    transition-duration: 0.23s;
+  }
+  .iris {
+    transform: translate(var(--iris-x, 0px), var(--iris-y, 0px));
+    transition: transform 0.12s ease-out;
+  }
+  .eye-light {
+    transition: opacity 0.38s;
+  }
+  .eyelid {
+    transform: translateY(-27px);
+    transition: transform 0.22s ease-out;
+  }
+  [data-sleeping] [data-limb='head'] .articulation {
+    transform: translate(-1%, 3%) rotate(-19deg);
+    transition: transform 2.6s cubic-bezier(0.35, 0, 0.27, 1);
+  }
+  [data-sleeping] [data-limb='wing'] .articulation {
+    transform: rotate(4deg) scaleX(0.93);
+  }
+  [data-sleeping] [data-limb='body'] .articulation {
+    transform: scale(1.012, 0.976);
+  }
+  [data-sleeping] .articulation {
+    transition-duration: 2.6s;
+  }
+  [data-sleeping] .eye-light {
+    opacity: 0;
+    transition-duration: 1.5s;
+  }
+  [data-sleeping] .eyelid {
+    transform: translateY(2px);
+    transition: transform 1.6s 0.18s ease-in-out;
+  }
+  /* A small counterweight through the chest and neck keeps the talons on the stone. */
+  [data-flapping] [data-limb='body'] .articulation {
+    scale: calc(1 + 0.014 * var(--wing-force, 0)) calc(1 - 0.024 * var(--wing-force, 0));
+  }
+  [data-flapping] [data-limb='head'] .articulation {
+    translate: calc(-1.5% * var(--wing-force, 0)) calc(3.5% * var(--wing-force, 0));
+  }
+  .wing-sequence {
+    position: absolute;
+    visibility: hidden;
+    background-size: var(--sheet-width) var(--sheet-height);
+    background-repeat: no-repeat;
+  }
+  [data-wing-sequence-playing] .wing-sequence {
+    visibility: visible;
+  }
+  [data-wing-sequence-playing] [data-limb='wing'] .articulation > img {
+    visibility: hidden;
+  }
+  /* Both axes of the breathing/weight shift meet the planted claws at the baseline. */
+  :global([data-ready]) .guardian {
+    animation:
+      guardian-breath 6.7s ease-in-out -1.8s infinite,
+      guardian-lean 47s ease-in-out -13s infinite;
+  }
+  :global([data-ready]) [data-limb='head'] {
+    animation: guardian-watch 33s ease-in-out -3.8s infinite;
+  }
+  :global([data-ready]) [data-limb='wing'] {
+    animation: guardian-fold 49s ease-in-out -6s infinite;
+  }
+  :global([data-paused]) .guardian,
+  :global([data-paused]) .guardian [data-limb],
+  :global([data-ready]) [data-sleeping] [data-limb] {
+    animation-play-state: paused;
+  }
+  @keyframes guardian-breath {
+    0%,
+    82%,
+    100% {
+      scale: 1 1;
+    }
+    40% {
+      scale: 1 1.009;
+    }
+    53% {
+      scale: 1 1.008;
+    }
+  }
+  @keyframes guardian-lean {
+    0%,
+    42%,
+    77%,
+    100% {
+      transform: skewX(0);
+    }
+    51%,
+    64% {
+      transform: skewX(-1.35deg);
+    }
+  }
+  @keyframes guardian-watch {
+    0%,
+    14%,
+    53%,
+    83%,
+    100% {
+      transform: perspective(220px) rotateY(0deg) rotate(0deg);
+    }
+    24%,
+    32% {
+      transform: perspective(220px) rotateY(-17deg) rotate(5deg);
+    }
+    37% {
+      transform: perspective(220px) rotateY(-15deg) rotate(3deg);
+    }
+    69%,
+    74% {
+      transform: perspective(220px) rotateY(8deg) rotate(-3.5deg);
+    }
+  }
+  @keyframes guardian-fold {
+    0%,
+    32%,
+    60%,
+    100% {
+      transform: perspective(340px) rotateY(0deg) rotate(0deg);
+    }
+    39% {
+      transform: perspective(340px) rotateY(-13deg) rotate(-6.5deg);
+    }
+    43% {
+      transform: perspective(340px) rotateY(-11deg) rotate(-5deg);
+    }
+    51% {
+      transform: perspective(340px) rotateY(-7deg) rotate(-3deg);
+    }
+  }
+</style>

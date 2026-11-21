@@ -195,7 +195,7 @@ The hero and chapter content share a 100rem maximum width and fluid gutters. On 
 
 ### Midnight cathedral desktop
 
-The wallpaper uses eight registered paintings. Wind carries cirrus across the moonlit sky, haze behind the bridge and mist in front of its piers. The lake and pier reflections ripple independently at their respective depths. Amber lights and sparse drifting motes follow their sources. Near rocks and the gargoyle terrace move furthest. Portrait and panoramic views have their own framing. Reduced motion displays the matching still. The shortcut art casts a soft shadow. Active windows deepen the frame shadow and brighten the title rail.
+Eight registered depth planes run from the moon and cirrus to the mountain lake, abbey and foreground terrace. Haze drifts on both sides of the cliffs. Water flows over the painted falls, reflections ripple on the lake, and amber light catches the rose window and lanterns. The guardian shares its perch’s depth. Its ember eye follows the pointer. After 18 seconds of inactivity the eyelid closes and the head bows. Every fifth primary click or tap plays a 32-pose double wingbeat at 26 frames per second, with the claws planted. Portrait and panoramic views have their own framing. Desktop effects default to On. Choosing Off, or choosing Use system setting with reduced motion enabled, displays the matching still and disables desktop animations. The shortcut art casts a soft shadow. Active windows deepen the frame shadow and brighten the title rail.
 
 ### The Math Behind DOOM
 

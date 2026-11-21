@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { withTenWindows } from './fixtures/dock-windows';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('modernpunk-desktop-effects', 'system'));
+});
+
 test('the facade exchanges blind and live arches as windows open, close and reverse', async ({
   page,
   isMobile,

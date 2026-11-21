@@ -1,22 +1,28 @@
 ---
 title: The Genie Effect
-description: Give the bottom of a window a head start and the whole thing bends into the dock. Here’s how it works on this desktop.
+description: Pull a window into its dock, one row at a time. Scrub the fold, change its shape, then try it on a draft and an art print.
 pubDate: '2026-11-20'
 ---
 
 import GenieStudy from '@/components/genie-study.astro';
+import GenieExamples from '@/components/genie-examples.astro';
+import RecipeSnippet from '@/components/recipe-snippet.astro';
 
 <GenieStudy />
 
 ## Give the two edges different clocks
 
-Imagine pulling the bottom corner of a tea towel through a brass ring. The hem reaches the ring while the far edge is still spread wide. A window can do the same trick if each horizontal row gets its own share of the pull.
+Compare **In unison** with **Classic** at the same progress. In unison, both edges shrink together. In Classic, the bottom gets a head start. The difference between their widths is what bends the sides. Move the dock left to see how the bend follows it.
 
-In this implementation the edge nearest the dock starts immediately and arrives 70% of the way through the animation. The far edge waits through the first 17%. Set the slider to **44%**. The title bar still spans 78% of its original width. The bottom edge is already down to 40%.
+## Try it on real content
+
+<GenieExamples />
 
 ## Bend one row
 
-Here’s the horizontal part for a dock below the window. Pass in two rectangles, the animation progress, and the row you want to draw. Both progress and row run from 0 to 1. Row 0 is the title bar.
+Pass in the window and dock rectangles. Both `progress` and `row` run from 0 to 1. Row 0 is the title bar. These are the Classic preset’s timings for a dock below the window.
+
+<RecipeSnippet filename="row-bounds.js">
 
 ```js
 function rowBounds(from, dock, progress, row) {
@@ -36,6 +42,8 @@ function rowBounds(from, dock, progress, row) {
 }
 ```
 
-That last `ease(row)` gives the sheet its S-shaped sides. Rows near either edge take nearly the same path as their neighbors. Halfway down, the pull changes fastest. For height, move the top and bottom toward the dock on their own clocks, then fit the rows between them.
+</RecipeSnippet>
 
-The desktop takes a snapshot of the open window and maps it across **96 bands**. Each row keeps its place in the snapshot as its on-screen position changes, so the title and artwork bend with the frame. The whole trip takes **620 milliseconds**. Restoring the window runs the same animation backward.
+The bottom arrives 70% of the way through. The top waits for the first 17%. Apply the same two clocks to the vertical edges, then fit the rows between them.
+
+On the [desktop](/), the renderer maps a snapshot onto **96 bands** in **620 milliseconds**. The original window keeps its state. Restoring it plays the same path backward.

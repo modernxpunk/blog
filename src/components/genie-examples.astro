@@ -1,0 +1,290 @@
+---
+import { Image } from 'astro:assets';
+import cathedral from '@/assets/desktop/moonlit-lake/cathedral-landscape.webp';
+const examples = [
+  {
+    id: 'draft',
+    title: 'Stow a draft',
+    hint: 'Edit the note, send it to Drafts, then reopen it.',
+    collapse: 'Stow draft',
+    expand: 'Reopen draft',
+    empty: 'Your note is in Drafts.',
+  },
+  {
+    id: 'photo',
+    title: 'Return to a thumbnail',
+    hint: 'Close the preview and watch where the picture goes.',
+    collapse: 'Return to thumbnail',
+    expand: 'Open photo',
+    empty: 'Open the thumbnail to see the full print.',
+  },
+];
+---
+
+<div class="examples not-prose">
+  {examples.map(({ id, title, hint, collapse, expand, empty }) => (
+    <section class="case">
+      <h3>{title}</h3>
+      <p>{hint}</p>
+      <details class="example" data-example={id} open>
+        <summary aria-controls={`example-${id}`}>
+          <span data-icon>
+            {id === 'photo' ? (
+              <Image src={cathedral} width={96} height={60} alt="" />
+            ) : (
+              <svg viewBox="0 0 40 36" aria-hidden="true">
+                <path d="M5 10h11l3-4h15v21H6z" fill="#af885b" stroke="#f5d096" />
+                <path d="M4 15h32l-4 15H7z" fill="#785937" stroke="#edc38b" />
+                <path d="M13 21h13" stroke="#f8dbad" />
+              </svg>
+            )}
+          </span>
+          <span class="action-fold">{collapse}</span>
+          <span class="action-open">{expand}</span>
+        </summary>
+        <div class="sheet" id={`example-${id}`} data-sheet>
+          {id === 'draft' ? (
+            <div class="paper">
+              <label for="genie-note">Field notes</label>
+              <textarea
+                id="genie-note"
+                rows="2"
+                spellcheck="false"
+              >Catch the last light on the cathedral steps.</textarea>
+            </div>
+          ) : (
+            <div class="print">
+              <Image
+                src={cathedral}
+                widths={[340, 640]}
+                sizes="(max-width: 40rem) 78vw, 360px"
+                alt="A moonlit cathedral above a mountain waterfall"
+              />
+              <span>Cathedral at midnight</span>
+            </div>
+          )}
+        </div>
+      </details>
+      <span class="empty" aria-hidden="true">
+        {empty}
+      </span>
+    </section>
+  ))}
+</div>
+<script>
+  import { Genie } from '@/desktop/genie';
+  import { allowsMotion, readMotionSetting } from '@/desktop/motion-preference';
+
+  for (const example of document.querySelectorAll<HTMLDetailsElement>('[data-example]')) {
+    const trigger = example.querySelector('summary')!;
+    const icon = trigger.querySelector<HTMLElement>('[data-icon]')!;
+    const sheet = example.querySelector<HTMLElement>('[data-sheet]')!;
+    const system = matchMedia('(prefers-reduced-motion: reduce)');
+    let folding = !example.open;
+    let genie: Genie | undefined;
+    function settle() {
+      if (genie) {
+        genie.clock.onfinish = null;
+        genie.clock.cancel();
+        genie.dispose();
+        genie = undefined;
+      }
+      example.open = !folding;
+      sheet.inert = folding;
+    }
+    trigger.addEventListener('click', (event) => {
+      event.preventDefault();
+      folding = !folding;
+      sheet.dataset.windowState = folding ? 'minimized' : 'open';
+      trigger.setAttribute('aria-expanded', String(!folding));
+      example.toggleAttribute('data-folding', folding);
+      example.open = true;
+      sheet.inert = true;
+      if (!allowsMotion(readMotionSetting(), system)) return settle();
+      // The snapshot serializes the textarea's text node. Include edits made since load.
+      const note = sheet.querySelector('textarea');
+      if (folding && note) note.defaultValue = note.value;
+      if (genie) {
+        genie.toward(folding);
+        return;
+      }
+      genie = new Genie(sheet, icon, folding);
+      genie.clock.onfinish = settle;
+    });
+    system.addEventListener('change', () => {
+      if (genie && !allowsMotion(readMotionSetting(), system)) settle();
+    });
+    window.addEventListener('pagehide', settle);
+  }
+</script>
+<style>
+  .examples {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.6rem;
+    margin: 1.15rem 0 2.7rem;
+  }
+  .case {
+    position: relative;
+    min-width: 0;
+  }
+  .case h3 {
+    margin: 0;
+    font:
+      500 1.45rem/1.25 Georgia,
+      serif;
+    color: #eef3ec;
+  }
+  .case p {
+    margin: 0.35rem 0 0.8rem;
+    line-height: 1.5;
+    font-size: 0.94rem;
+    color: #aebfbe;
+  }
+  .example {
+    position: relative;
+    height: 13.8rem;
+    border-block: 1px solid #3c5050;
+    background: repeating-linear-gradient(0deg, transparent 0 17px, #9ebeb407 17px 18px), #162326;
+  }
+  summary {
+    position: absolute;
+    z-index: 4;
+    bottom: 0.5rem;
+    right: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.55rem;
+    cursor: pointer;
+    list-style: none;
+    border-radius: 0.25rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #dce8dd;
+    background: #203030;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:hover {
+    background: #2c4140;
+  }
+  [data-icon] {
+    display: grid;
+    place-items: center;
+    width: 2.35rem;
+    height: 2rem;
+    flex: none;
+  }
+  [data-icon] svg,
+  [data-icon] img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  [data-icon] img {
+    border: 1px solid #c3cbb9;
+  }
+  .sheet {
+    position: absolute;
+    top: 0.9rem;
+    left: 7%;
+    width: 80%;
+    height: 8.9rem;
+  }
+  .sheet[data-genie-waiting] {
+    opacity: 0;
+  }
+  .sheet[data-genie] > :not(canvas) {
+    opacity: 0;
+  }
+  .paper,
+  .print {
+    height: 100%;
+    overflow: hidden;
+  }
+  .paper {
+    padding: 0.78rem 1rem;
+    background: #ede3c9;
+    color: #322c26;
+    box-shadow: inset 0.22rem 0 #bd8a60;
+  }
+  .paper label {
+    font:
+      italic 1.3rem Georgia,
+      serif;
+    color: #6d5744;
+  }
+  textarea {
+    display: block;
+    resize: none;
+    width: 100%;
+    height: 4.4rem;
+    margin-top: 0.48rem;
+    border: 0;
+    border-radius: 0;
+    padding: 0 0.1rem;
+    line-height: 1.46rem;
+    font-family: ui-monospace, monospace;
+    font-size: 0.88rem;
+    color: #302c29;
+    background: repeating-linear-gradient(transparent 0 calc(1.46rem - 1px), #baaa8c 0 1.46rem);
+  }
+  .print {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 0.35rem;
+    background: #d3cdb9;
+    color: #3a3830;
+  }
+  .print img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 65% 46%;
+  }
+  .print span {
+    font:
+      italic 0.78rem Georgia,
+      serif;
+    padding: 0.25rem 0.15rem 0;
+  }
+  [data-example='photo'] .sheet {
+    left: auto;
+    right: 7%;
+  }
+  [data-example='photo'] summary {
+    right: auto;
+    left: 0.8rem;
+  }
+  .action-fold,
+  .example[open]:not([data-folding]) .action-open {
+    display: none;
+  }
+  .example[open]:not([data-folding]) .action-fold {
+    display: inline;
+  }
+  .empty {
+    display: none;
+    position: absolute;
+    inset: auto 1.25rem 6.4rem;
+    text-align: center;
+    color: #afc3bc;
+    font-size: 0.9rem;
+    pointer-events: none;
+  }
+  .example:not([open]) + .empty {
+    display: block;
+  }
+  @media (max-width: 41rem) {
+    .examples {
+      grid-template-columns: 1fr;
+      gap: 1.6rem;
+    }
+    .example {
+      height: 13.25rem;
+    }
+  }
+</style>

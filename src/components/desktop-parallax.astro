@@ -1,4 +1,7 @@
 ---
+import TerraceGuardian from './terrace-guardian.astro';
+import highResolution from '../assets/desktop/moonlit-lake/cathedral-landscape-4k.webp';
+import cascade from '../assets/desktop/moonlit-lake/cascade.webp';
 import { getImage } from 'astro:assets';
 import scene from '../assets/desktop/moonlit-lake/registration.json';
 import landscape from '../assets/desktop/moonlit-lake/cathedral-landscape.webp';
@@ -13,6 +16,8 @@ const framings = Object.keys(scene.widths) as (keyof typeof scene.widths)[];
 const plates = await Promise.all(
   scene.plates.map(async (plate) => {
     const image = artwork[`../assets/desktop/moonlit-lake/${plate.name}.webp`].default;
+    const materialBox = ([x, y, w, h]: number[]) =>
+      `left:${(100 * x) / image.width}%;top:${(100 * y) / image.height}%;width:${(100 * w) / image.width}%;height:${(100 * h) / image.height}%`;
     const position = framings.map((framing) => {
       const [x, y, width] = plate[framing];
       const field = scene.widths[framing];
@@ -22,7 +27,7 @@ const plates = await Promise.all(
       plate.name === 'bank'
         ? 'max(30vw, 30vh)'
         : plate.name === 'balustrade'
-          ? 'max(59vw, 77vh)'
+          ? 'max(104vw, 182vh)'
           : undefined;
     const small = sizes
       ? await getImage({
@@ -38,9 +43,10 @@ const plates = await Promise.all(
       sizes,
       srcset: small && `${small.src} ${small.attributes.width}w, ${image.src} ${image.width}w`,
       waterline: plate.waterline,
-      lights: Object.entries(plate.lights ?? {}).map(([name, [x, y, w, h]]) => ({
+      cascadeStyle: plate.cascade && materialBox(plate.cascade),
+      lights: Object.entries(plate.lights ?? {}).map(([name, box]) => ({
         name,
-        style: `left:${(100 * x) / image.width}%;top:${(100 * y) / image.height}%;width:${(100 * w) / image.width}%;height:${(100 * h) / image.height}%;--light:url(${artwork[`../assets/desktop/moonlit-lake/${name}.webp`].default.src})`,
+        style: `${materialBox(box)};--light:url(${artwork[`../assets/desktop/moonlit-lake/${name}.webp`].default.src})`,
       })),
       style: [
         `--depth:${plate.depth};opacity:${plate.opacity ?? 1}`,
@@ -57,18 +63,18 @@ const backdrop = { landscape, portrait, panorama };
 // Positions are registered to the painted bridge lamps and near ivy, including in portrait.
 const motes = {
   abbey: [
-    [28, 83],
-    [40, 81],
-    [48, 77],
-    [57, 74],
-    [66, 60],
-    [74, 56],
+    [18, 75],
+    [32, 69],
+    [44, 62],
+    [55, 59],
+    [66, 50],
+    [74, 46],
   ],
   balustrade: [
-    [37, 86],
-    [57, 72],
-    [76, 66],
-    [89, 53],
+    [63, 90],
+    [76, 88],
+    [89, 75],
+    [96, 64],
   ],
 };
 const framingStyles = framings
@@ -79,10 +85,15 @@ const framingStyles = framings
   .join(';');
 ---
 
-<div class="parallax" data-parallax aria-hidden="true" style={framingStyles}>
+<div
+  class="parallax"
+  data-parallax
+  aria-hidden="true"
+  style={`${framingStyles};--large-poster:url(${highResolution.src})`}
+>
   <div class="aperture">
     <div class="painting">
-      {plates.map(({ name, image, style, sizes, srcset, lights, waterline }) => (
+      {plates.map(({ name, image, style, sizes, srcset, lights, waterline, cascadeStyle }) => (
         <div class="plane" data-plane={name} style={style}>
           <img
             data-depth={name}
@@ -94,16 +105,14 @@ const framingStyles = framings
             alt=""
             draggable="false"
           />
-          {name === 'bank' && (
-            <img
-              class="twig"
-              data-src={image.src}
-              data-srcset={srcset}
-              sizes={sizes}
-              width={image.width}
-              height={image.height}
-              alt=""
-              draggable="false"
+          {name === 'balustrade' && <TerraceGuardian />}
+          {cascadeStyle && (
+            <canvas
+              class="cascade"
+              data-cascade={cascade.src}
+              style={cascadeStyle}
+              width={cascade.width}
+              height={cascade.height}
             />
           )}
           {waterline && <canvas data-waterline={waterline} width="1" height="1" />}
@@ -125,6 +134,7 @@ const framingStyles = framings
 
 <script>
   import { motionChanges, motionEnabled } from '../desktop/motion-preference';
+  import { guardianBehavior } from '../desktop/guardian-behavior';
   import { lakeWater } from '../desktop/lake-water';
   const scene = document.querySelector<HTMLElement>('[data-parallax]');
   const workspace = scene?.parentElement;
@@ -134,6 +144,10 @@ const framingStyles = framings
     const lifetime = new AbortController();
     const { signal } = lifetime;
     const water = lakeWater(painting, signal);
+    const guardian = guardianBehavior(
+      painting.querySelector<HTMLElement>('[data-guardian]')!,
+      signal,
+    );
     const game = workspace.querySelector<HTMLElement>('[data-window="doom"]');
     const decoded = new Set<HTMLImageElement>();
     let requested = false;
@@ -218,6 +232,7 @@ const framingStyles = framings
       scene.toggleAttribute('data-ready', motionEnabled && decoded.size === images.length);
       scene.toggleAttribute('data-paused', !running);
       water(running);
+      guardian(running);
       checkBudget();
       if (!running) {
         cancelAnimationFrame(frame);
@@ -349,14 +364,22 @@ const framingStyles = framings
     container: wallpaper / size;
   }
 
+  @media (width <= 49rem) {
+    /* Windows scroll on a phone; the landscape stays behind the viewport. */
+    .parallax {
+      position: fixed;
+      height: 100dvh;
+    }
+  }
+
   .painting {
     --wind-x: 1;
     --aspect: var(--landscape-aspect);
     --poster: var(--landscape-poster);
     position: absolute;
-    left: 79%;
+    left: 52%;
     top: 40%;
-    translate: -79% -40%;
+    translate: -52% -40%;
     width: max(100cqw, calc(100cqh * var(--aspect)));
     aspect-ratio: var(--aspect);
     background: var(--poster) center / 100% 100% no-repeat;
@@ -378,37 +401,20 @@ const framingStyles = framings
     height: auto;
   }
 
-  /* One free twig on the transparent bank plate. Both views share the same decoded image. */
-  [data-plane='bank'] {
-    --twig-joint: 30.8%;
-    --twig-top: 23.5%;
-    --twig-bottom: 57%;
-  }
-  .twig {
-    position: absolute;
-    inset: 0;
-    clip-path: inset(var(--twig-top) 0 calc(100% - var(--twig-bottom)) var(--twig-joint));
-    transform-origin: var(--twig-joint) 42%;
-  }
-  [data-depth='bank'] {
-    clip-path: polygon(
-      0 0,
-      100% 0,
-      100% var(--twig-top),
-      var(--twig-joint) var(--twig-top),
-      var(--twig-joint) var(--twig-bottom),
-      100% var(--twig-bottom),
-      100% 100%,
-      0 100%
-    );
-  }
-
   .plane canvas {
     position: absolute;
+  }
+  [data-waterline] {
     bottom: 0;
     left: 0;
     width: 100%;
     height: var(--band-height);
+  }
+
+  @media (min-width: 1921px), (min-width: 1100px) and (min-resolution: 1.5dppx) {
+    .painting {
+      --poster: var(--large-poster);
+    }
   }
 
   /* Replace the transparent reflected light below the piers exactly once. */
@@ -453,6 +459,8 @@ const framingStyles = framings
     .painting {
       --aspect: var(--panorama-aspect);
       --poster: var(--panorama-poster);
+      top: 0;
+      translate: -52% 0;
     }
     .plane {
       left: var(--panorama-x);
@@ -492,8 +500,9 @@ const framingStyles = framings
   [data-ready] .mote {
     animation: windborne var(--period) linear var(--delay) infinite;
   }
-  [data-ready] .twig {
-    animation: branch-tip 8.7s ease-in-out -3s infinite alternate;
+  [data-ready] [data-light='flame'] {
+    animation-duration: 2.3s;
+    animation-delay: -1.2s;
   }
   [data-quiet] .plane > * {
     animation: none;
@@ -530,19 +539,6 @@ const framingStyles = framings
     56%,
     100% {
       opacity: 0.32;
-    }
-  }
-
-  @keyframes branch-tip {
-    0%,
-    67% {
-      transform: rotate(-0.25deg);
-    }
-    36% {
-      transform: rotate(1.2deg);
-    }
-    100% {
-      transform: rotate(0.45deg);
     }
   }
 

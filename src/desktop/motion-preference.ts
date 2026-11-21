@@ -2,33 +2,37 @@ const key = 'modernpunk-desktop-effects';
 export const motionChanges = new EventTarget();
 export let motionEnabled = false;
 
+export function readMotionSetting() {
+  try {
+    const value = localStorage.getItem(key);
+    if (value === 'off' || value === 'system') return value;
+  } catch {
+    // Storage can be unavailable in private browser contexts.
+  }
+  return 'on';
+}
+
+export function allowsMotion(setting: string, system: MediaQueryList) {
+  return setting === 'on' || (setting === 'system' && !system.matches);
+}
+
 export function mountMotionPreference(desktop: HTMLElement) {
   const select = desktop.querySelector<HTMLSelectElement>('[data-effects-setting]')!;
   const system = matchMedia('(prefers-reduced-motion: reduce)');
   const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
 
-  function read() {
-    let value = null;
-    try {
-      value = localStorage.getItem(key);
-    } catch {
-      // Private browser contexts can still apply the choice to the current page.
-    }
-    select.value = value === 'on' || value === 'off' ? value : 'system';
-  }
-
   function apply() {
-    const explicitlyOn = select.value === 'on';
-    // Browser profiles have separate storage. Carry an explicit opt-in when sharing the preview.
+    const on = select.value === 'on';
+    // Browser profiles have separate storage. Carry the On setting when sharing the preview.
     if (localPreview) {
       const url = new URL(location.href);
-      if (explicitlyOn !== (url.searchParams.get('motion') === 'on')) {
-        if (explicitlyOn) url.searchParams.set('motion', 'on');
+      if (on !== (url.searchParams.get('motion') === 'on')) {
+        if (on) url.searchParams.set('motion', 'on');
         else url.searchParams.delete('motion');
         history.replaceState(history.state, '', url);
       }
     }
-    const enabled = explicitlyOn || (select.value === 'system' && !system.matches);
+    const enabled = allowsMotion(select.value, system);
     desktop.toggleAttribute('data-motion', enabled);
     if (motionEnabled === enabled) return;
     motionEnabled = enabled;
@@ -37,15 +41,14 @@ export function mountMotionPreference(desktop: HTMLElement) {
 
   function save() {
     try {
-      if (select.value === 'system') localStorage.removeItem(key);
-      else localStorage.setItem(key, select.value);
+      localStorage.setItem(key, select.value);
     } catch {
       // Storage is optional.
     }
     apply();
   }
 
-  read();
+  select.value = readMotionSetting();
   if (localPreview && new URLSearchParams(location.search).get('motion') === 'on') {
     select.value = 'on';
     save();
@@ -56,7 +59,7 @@ export function mountMotionPreference(desktop: HTMLElement) {
   system.addEventListener('change', apply);
   window.addEventListener('storage', (event) => {
     if (event.key === key || event.key === null) {
-      read();
+      select.value = readMotionSetting();
       apply();
     }
   });

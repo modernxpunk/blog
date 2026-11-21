@@ -1,0 +1,77 @@
+---
+interface Props {
+  filename: string;
+}
+const { filename } = Astro.props;
+---
+
+<div class="snippet" data-snippet>
+  <div class="filebar">
+    <span>{filename}</span>
+    <button type="button" hidden>
+      Copy code
+    </button>
+  </div>
+  <slot />
+  <span class="feedback" role="status"></span>
+</div>
+
+<script>
+  for (const snippet of document.querySelectorAll('[data-snippet]')) {
+    const code = snippet.querySelector('pre code');
+    if (!code) continue;
+    const button = snippet.querySelector('button')!;
+    const status = snippet.querySelector('[role=status]')!;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        status.textContent = 'Copied to clipboard.';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        status.textContent = 'Code selected. Use your browser’s Copy command.';
+      }
+    });
+  }
+</script>
+<style>
+  .snippet {
+    overflow: hidden;
+    border: 1px solid #354747;
+    border-radius: 0.5rem;
+    background: #101c21;
+  }
+  .filebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.8rem;
+    padding: 0.25rem 0.9rem;
+    color: #c0d0cb;
+    font:
+      0.82rem ui-monospace,
+      monospace;
+  }
+  button {
+    font: inherit;
+    color: #d3ecd9;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid #526769;
+    border-radius: 0.25rem;
+    cursor: pointer;
+  }
+  .snippet :global(pre) {
+    margin: 0;
+    border-radius: 0;
+  }
+  .feedback:not(:empty) {
+    display: block;
+    padding: 0.45rem 0.9rem;
+    color: #c8e7dc;
+    font-size: 0.82rem;
+  }
+</style>

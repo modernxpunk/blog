@@ -12,11 +12,13 @@ export function forEachGenieRow(
   progress: number,
   bands: number,
   visit: (row: number, x: number, y: number, width: number) => void,
+  edgeLead = 0.3,
 ) {
   const below = to.top + to.height / 2 >= from.top + from.height / 2;
   // The near edge reaches the dock first. The rim follows it down the curved throat.
-  const rim = smooth((progress - 0.17) / 0.83);
-  const lip = smooth(progress / 0.7);
+  const delay = edgeLead * (0.17 / 0.3);
+  const rim = smooth((progress - delay) / (1 - delay));
+  const lip = smooth(progress / (1 - edgeLead));
   const upper = below ? rim : lip;
   const lower = below ? lip : rim;
   const yTop = from.top + (to.top - from.top) * upper;
