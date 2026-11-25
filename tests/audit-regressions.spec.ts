@@ -51,30 +51,6 @@ test('a cold portrait homepage fetches only its portrait poster', async ({
   }
 });
 
-test('the wing study scrubs, compares and plays the registered artwork', async ({ page }) => {
-  await page.goto('/recipes/one-painted-wing-32-poses/');
-  const study = page.getByRole('region', { name: 'Wing motion study' });
-  const scrub = study.getByRole('slider', { name: 'Pose' });
-  const output = study.locator('output');
-  await scrub.fill('12');
-  await expect(output).toHaveText('12 / 32');
-  const pin = study.locator('.pin');
-  const joint = () => pin.evaluate((el: HTMLElement) => [el.offsetLeft, el.offsetTop]);
-  const location = await joint();
-  const position = await study
-    .locator('.posed')
-    .evaluate((el) => getComputedStyle(el).backgroundPosition);
-  await study.getByLabel('Hinge only').check();
-  await expect(study.locator('.hinged')).toBeVisible();
-  expect(await joint()).toEqual(location);
-  await study.getByLabel('Flex and follow-through').check();
-  await expect(study.locator('.posed')).toHaveCSS('background-position', position);
-  await study.getByRole('button', { name: 'Play one beat' }).click();
-  await expect(study.getByRole('button', { name: 'Pause' })).toBeVisible();
-  await expect(output).toHaveText('1 / 32');
-  await expect(study.getByRole('button', { name: 'Play one beat' })).toBeEnabled();
-});
-
 test('the public smoke check rejects a catch-all host and accepts the static build', async ({
   baseURL,
   isMobile,

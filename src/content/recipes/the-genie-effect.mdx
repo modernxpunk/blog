@@ -26,6 +26,15 @@ Pass in the window and dock rectangles. Both `progress` and `row` run from 0 to 
 <RecipeSnippet filename="row-bounds.js">
 
 ```js
+/**
+ * Calculates the horizontal bounds of a row during the Genie Effect.
+ *
+ * @param {Pick<DOMRect, 'left' | 'width'>} from - Source window bounds.
+ * @param {Pick<DOMRect, 'left' | 'width'>} dock - Target dock bounds.
+ * @param {number} progress - Normalized animation progress [0, 1].
+ * @param {number} row - Normalized vertical position [0, 1], top to bottom.
+ * @returns {{ left: number, width: number }} Interpolated row bounds.
+ */
 export function rowBounds(from, dock, progress, row) {
   const mix = (a, b, t) => a + (b - a) * t;
   const ease = (n) => {

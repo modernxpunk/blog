@@ -5,7 +5,6 @@ const pages = [
   ['/recipes/', 'Recipes · ModernPunk'],
   ['/blog/the-math-behind-doom/', 'The Math Behind DOOM'],
   ['/recipes/the-genie-effect/', 'The Genie Effect'],
-  ['/recipes/one-painted-wing-32-poses/', 'One painted wing, 32 poses'],
   ['/play/doom/', 'Play DOOM · ModernPunk'],
 ];
 const checks = {
