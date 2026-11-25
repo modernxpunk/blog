@@ -70,6 +70,17 @@ test('a save restores moving enemies, gate state, the lift and active shots', ()
   );
   expect(() => Simulation.restore({ ...game.snapshot(), camera: { x: 900, y: 900 } })).toThrow();
   const snapshot = game.snapshot();
+  for (const items of [
+    [],
+    snapshot.items.slice(1),
+    [{ ...snapshot.items[0], x: snapshot.items[0].x + 0.25 }, ...snapshot.items.slice(1)],
+    [snapshot.items[1], snapshot.items[0], ...snapshot.items.slice(2)],
+    [...snapshot.items, { ...snapshot.items[0], kind: 'bfg' }],
+  ])
+    expect(() => Simulation.restore({ ...snapshot, items })).toThrow('Invalid DOOM save');
+  snapshot.items[0].taken = true;
+  snapshot.items.push({ x: 3.5, y: 4.5, taken: false, kind: 'bullets' });
+  expect(Simulation.restore(snapshot).items).toEqual(snapshot.items);
   expect(() =>
     Simulation.restore({ ...snapshot, doors: [snapshot.doors[0], snapshot.doors[0]] }),
   ).toThrow('Invalid DOOM save');

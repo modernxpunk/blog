@@ -1,5 +1,9 @@
 ---
 import { type CollectionEntry, getCollection, render } from 'astro:content';
+import ReaderTools from '@/components/reader/tools.astro';
+import ReadingRail from '@/components/reader/reading-rail.astro';
+import Afterword from '@/components/reader/afterword.astro';
+import '@/reader/reader.css';
 import Layout from '@/layouts/main.astro';
 import DoomFeature from '@/components/doom/doom-feature.astro';
 
@@ -14,7 +18,7 @@ type Props = CollectionEntry<'blog'>;
 
 const post = Astro.props;
 const { title, description, heroImage, pubDate, updatedDate } = post.data;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
 ---
 
@@ -30,7 +34,7 @@ const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 
         <Content />
       </DoomFeature>
     ) : (
-      <article class="prose">
+      <article class="container prose">
         <header>
           <h1>{title}</h1>
           <p>
@@ -44,8 +48,22 @@ const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 
             )}
           </p>
         </header>
-        <Content />
+        <ReaderTools {title} />
+        <ReadingRail sections={headings.filter((h) => h.depth === 2)} label="In this article" />
+        <div data-reading-body>
+          <Content />
+        </div>
       </article>
     )}
+    <div class="container blog-after">
+      {post.data.presentation === 'doom' && <ReaderTools {title} />}
+      <Afterword />
+    </div>
   </main>
 </Layout>
+
+<style>
+  .blog-after {
+    padding-block: 1.5rem 3rem;
+  }
+</style>

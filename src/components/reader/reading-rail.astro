@@ -1,0 +1,186 @@
+---
+import Mark from './mark.astro';
+interface Props {
+  sections: { slug: string; text: string }[];
+  label: string;
+}
+const { sections, label } = Astro.props;
+---
+
+<nav class="reading-rail not-prose" aria-label={label} data-reading-rail>
+  <details>
+    <summary>
+      <Mark name="contents" />
+      <span>Contents</span>
+      <small data-current></small>
+    </summary>
+    <div class="links">
+      {sections.map(({ slug, text }) => (
+        <a href={`#${slug}`}>{text}</a>
+      ))}
+    </div>
+  </details>
+  <div
+    class="track"
+    role="progressbar"
+    aria-label="Reading progress"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"
+    hidden
+  >
+    <i></i>
+  </div>
+</nav>
+<script>
+  for (const rail of document.querySelectorAll<HTMLElement>('[data-reading-rail]')) {
+    const details = rail.querySelector('details')!;
+    const links = [...rail.querySelectorAll('a')];
+    const headings = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    const summary = rail.querySelector('summary')!;
+    const body = rail.parentElement!.querySelector<HTMLElement>('[data-reading-body]')!;
+    const track = rail.querySelector<HTMLElement>('.track')!;
+    const line = track.querySelector('i')!;
+    const current = rail.querySelector<HTMLElement>('[data-current]')!;
+    const wide = matchMedia('(min-width: 56rem)');
+    let raf = 0;
+    let active = -1;
+    let last = -1;
+    function update() {
+      raf = 0;
+      const box = body.getBoundingClientRect();
+      const threshold = summary.offsetHeight + 18;
+      const range = Math.max(1, box.height - innerHeight + threshold);
+      const pct = Math.max(0, Math.min(1, (threshold - box.top) / range));
+      let index = -1;
+      headings.forEach((h, i) => {
+        if (h && h.getBoundingClientRect().top <= threshold + 18) index = i;
+      });
+      if (index !== active) {
+        active = index;
+        links.forEach((a, i) => {
+          if (i === active) a.setAttribute('aria-current', 'location');
+          else a.removeAttribute('aria-current');
+        });
+        current.textContent = links[index]?.textContent ?? '';
+      }
+      const rounded = Math.round(pct * 100);
+      if (last !== rounded) {
+        line.style.transform = 'scaleX(' + pct + ')';
+        track.setAttribute('aria-valuenow', String(rounded));
+        last = rounded;
+      }
+    }
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    function resize() {
+      details.open = wide.matches;
+      schedule();
+    }
+    links.forEach((a) =>
+      a.addEventListener('click', () => {
+        if (!wide.matches) details.open = false;
+      }),
+    );
+    rail.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !wide.matches) {
+        details.open = false;
+        summary.focus();
+      }
+    });
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    wide.addEventListener('change', resize);
+    new ResizeObserver(schedule).observe(body);
+    track.hidden = false;
+    resize();
+  }
+</script>
+<style>
+  .reading-rail {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: var(--body);
+    border-block: 1px solid var(--border);
+    color: var(--foreground);
+    margin: 1rem 0;
+  }
+  details {
+    position: relative;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.8rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: '⌄';
+    margin-left: auto;
+  }
+  summary small {
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 400;
+  }
+  .links {
+    display: grid;
+    padding: 0 0 0.5rem;
+  }
+  .links a {
+    font-size: 0.87rem;
+    padding: 0.48rem 0.3rem;
+    color: var(--muted);
+    line-height: 1.25;
+    text-decoration: none;
+  }
+  .links a:hover,
+  .links a[aria-current] {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .track {
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .track i {
+    display: block;
+    height: 100%;
+    background: var(--primary);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  @media (min-width: 56rem) {
+    details[open] {
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+    }
+    details[open] summary small,
+    details[open] summary::after {
+      display: none;
+    }
+    .links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.15rem 1rem;
+      padding: 0.3rem 0;
+    }
+  }
+</style>

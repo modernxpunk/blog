@@ -1,5 +1,9 @@
 ---
 import { type CollectionEntry, getCollection, render } from 'astro:content';
+import ReaderTools from '@/components/reader/tools.astro';
+import ReadingRail from '@/components/reader/reading-rail.astro';
+import Afterword from '@/components/reader/afterword.astro';
+import '@/reader/reader.css';
 import Layout from '@/layouts/main.astro';
 
 export async function getStaticPaths() {
@@ -13,7 +17,12 @@ type Props = CollectionEntry<'recipes'>;
 const recipe = Astro.props;
 const hasPlayground = recipe.id === 'the-genie-effect';
 const { title, description, pubDate } = recipe.data;
-const { Content } = await render(recipe);
+const { Content, headings } = await render(recipe);
+const sections = headings.filter((h) => h.depth === 2);
+if (recipe.data.preview === 'genie')
+  sections.unshift({ depth: 2, slug: 'playground', text: 'Playground' });
+if (recipe.data.preview === 'wing')
+  sections.unshift({ depth: 2, slug: 'wing-study', text: 'Wing study' });
 ---
 
 <Layout title={title} description={description} article={{ pubDate }}>
@@ -26,18 +35,14 @@ const { Content } = await render(recipe);
         </time>
         <h1>{title}</h1>
         <p>{description}</p>
-        {hasPlayground && (
-          <nav aria-label="In this recipe">
-            <a href="#playground">Playground</a>
-            <a href="#try-it-on-real-content">Working examples</a>
-            <a href="#bend-one-row">Code</a>
-          </nav>
-        )}
+        <ReaderTools {title} />
       </header>
-      <div class="recipe-body prose">
+      <ReadingRail {sections} label="In this recipe" />
+      <div class="recipe-body prose" data-reading-body>
         <Content />
       </div>
     </article>
+    <Afterword />
   </main>
 </Layout>
 
@@ -101,17 +106,6 @@ const { Content } = await render(recipe);
   }
   .with-playground header p {
     max-width: 60ch;
-  }
-  header nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 1.2rem;
-    margin-top: 0.8rem;
-  }
-  header nav a {
-    padding: 0.25rem 0;
-    font-size: 0.88rem;
-    color: #c8e7dc;
   }
   .with-playground .recipe-body > :global(h2) {
     margin: 2.25rem 0 0.55rem;

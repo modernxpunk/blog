@@ -1,0 +1,50 @@
+---
+import Bookmark from './bookmark.astro';
+import Mark from './mark.astro';
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+const path = Astro.url.pathname;
+---
+
+<div
+  class="reader-tools"
+  data-reader-tools
+  data-canonical={new URL(path, Astro.site).href}
+  data-title={title}
+>
+  <Bookmark {path} {title} />
+  <button class="reader-action" hidden type="button" data-copy-url>
+    <Mark name="link" />
+    Copy link
+  </button>
+  <button class="reader-action" hidden type="button" data-share>
+    <Mark name="share" />
+    Share
+  </button>
+  <span class="reader-note" role="status" data-notice></span>
+  <input hidden class="reader-url" aria-label="Link to copy" readonly />
+</div>
+<script>
+  import { copyAddress } from '@/reader/copy-address';
+  for (const tools of document.querySelectorAll<HTMLElement>('[data-reader-tools]')) {
+    const url = tools.dataset.canonical!;
+    const copy = tools.querySelector<HTMLButtonElement>('[data-copy-url]')!;
+    const native = tools.querySelector<HTMLButtonElement>('[data-share]')!;
+    const status = tools.querySelector<HTMLElement>('[data-notice]')!;
+    copy.hidden = false;
+    copy.addEventListener('click', () => copyAddress(tools, url));
+    if (typeof navigator.share === 'function') {
+      native.hidden = false;
+      native.addEventListener('click', async () => {
+        try {
+          await navigator.share({ url, title: tools.dataset.title });
+        } catch (error) {
+          if (!(error instanceof DOMException && error.name === 'AbortError'))
+            status.textContent = 'Sharing is unavailable. Use Copy link.';
+        }
+      });
+    }
+  }
+</script>

@@ -67,6 +67,7 @@ export type RenderOptions = {
   mode?: 'naive' | 'backface' | 'frustum' | 'bsp';
   style?: 'wireframe' | 'flat' | 'textured';
   shade?: boolean;
+  affineWalls?: boolean;
   planes?: boolean;
   sprites?: Sprite[];
   doors?: ReadonlyMap<number, number>;
@@ -608,7 +609,9 @@ export class Renderer {
         const t = (x + 0.5 - x0) * widthInverse;
         const inverseDepth = d0 + (d1 - d0) * t;
         const depth = 1 / inverseDepth;
-        const u = ((1 - t) * u0 * d0 + t * u1 * d1) * depth;
+        const u = options.affineWalls
+          ? u0 + t * (u1 - u0)
+          : ((1 - t) * u0 * d0 + t * u1 * d1) * depth;
         const scale = focal * inverseDepth;
         const textureX = Math.floor(u * tileSize + TEXEL_EPSILON) & (tileSize - 1);
         const light = lightAt(depth, shade, sector, time);

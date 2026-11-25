@@ -1,0 +1,25 @@
+---
+import Mark from './mark.astro';
+interface Props {
+  path: string;
+  title: string;
+}
+const { path, title } = Astro.props;
+---
+
+<button
+  class="reader-action"
+  type="button"
+  data-bookmark={path}
+  data-title={title}
+  aria-label={`Save ${title}`}
+  aria-pressed="false"
+  hidden
+>
+  <Mark name="save" />
+  <span>Save</span>
+</button>
+<script>
+  import { mountBookmarks } from '@/reader/bookmarks';
+  mountBookmarks();
+</script>

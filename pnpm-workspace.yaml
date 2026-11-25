@@ -1,3 +1,10 @@
 allowBuilds:
   esbuild: true
   sharp: true
+overrides:
+  '@tailwindcss/typography>postcss-selector-parser': 6.1.5
+packageExtensions:
+  # The WASM binding requires matching versions of the emnapi core and runtime.
+  '@astrojs/astro2tsx@0.1.3':
+    dependencies:
+      '@emnapi/runtime': 1.11.3

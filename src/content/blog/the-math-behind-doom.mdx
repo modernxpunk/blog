@@ -88,7 +88,7 @@ Select a segment and advance it through the stages. Watch the two-dimensional en
 <DoomChapter id="surfaces" number="06" title="Textures, floors, and ceilings">
   <DoomLab slot="demo" chapter={6} />
 
-A wall texture has its own coordinates. **u** measures distance along the wall and **v** measures height. Equal steps across the screen are unequal steps along a receding wall. Interpolating **u/z** and **1/z**, then dividing, recovers a perspective-correct texture coordinate.
+A brick near your shoulder looks wider than an identical brick at the end of a corridor. Try switching off **Perspective-correct wall textures** in the lab. The outline stays put, but the mortar slides as you turn. The comparison mode spaces texture samples evenly across the screen. To keep the mortar attached to the wall, this renderer interpolates **u/z** and **1/z**, then divides. Here **u** is distance along the wall and **z** is depth in front of the camera.
 
 <div class="equation">u = lerp(u₀/z₀, u₁/z₁, t) / lerp(1/z₀, 1/z₁, t)</div>
 

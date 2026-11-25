@@ -165,6 +165,7 @@ const labs: Record<number, Lab> = {
         ],
       },
       { id: 'shade', label: 'Distance shading', checked: true },
+      { id: 'perspective', label: 'Perspective-correct wall textures', checked: true },
       { id: 'sprites', label: 'Sprites', checked: true },
       { id: 'planes', label: 'Floors and ceilings', checked: true },
       yaw,
@@ -173,6 +174,7 @@ const labs: Record<number, Lab> = {
       ['columns', 'Wall columns drawn'],
       ['projected', 'Segments projected'],
     ],
+    note: 'Watch the mortar on the diagonal divider. Switch perspective correction off, turn the camera slowly, then switch it back on at the same angle.',
   },
   7: {
     views: [
@@ -280,9 +282,17 @@ const lab = labs[chapter];
 </figure>
 
 <script>
-  import { mountDoomLabs } from '@/doom/labs';
-
-  mountDoomLabs();
+  import { mountNear } from '@/doom/mount-near';
+  const roots = [...document.querySelectorAll<HTMLElement>('[data-doom-lab]')];
+  const observe = () =>
+    roots.map((root) => mountNear(root, async () => (await import('@/doom/labs')).mountLab));
+  let teardown = observe();
+  window.addEventListener('pagehide', () => {
+    for (const cancel of teardown.splice(0)) cancel();
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) teardown = observe();
+  });
 </script>
 
 <style>

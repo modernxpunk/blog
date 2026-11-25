@@ -58,6 +58,9 @@ jobs:
       - name: Build and test
         run: pnpm run test
 
+      - name: Verify Vercel deployment output
+        run: pnpm run test:vercel
+
       - name: Retain failure traces
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

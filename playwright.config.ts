@@ -16,6 +16,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm exec astro preview --host 127.0.0.1 --port 4323 --ignore-lock',
     url: 'http://127.0.0.1:4323',
+    env: { READER_FEEDBACK_DB: ':memory:' },
     reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
   },

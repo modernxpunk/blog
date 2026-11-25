@@ -1,0 +1,29 @@
+---
+interface Props {
+  name: 'save' | 'link' | 'share' | 'rss' | 'contents' | 'useful' | 'tried' | 'unclear';
+}
+const paths = {
+  save: 'M6 3.5h12v17l-6-4-6 4z',
+  link: 'M9.5 14.5l5-5 M8.7 16.8l-1 1a3.9 3.9 0 01-5.5-5.5l4-4a3.9 3.9 0 015.5 0 M15.3 7.2l1-1a3.9 3.9 0 015.5 5.5l-4 4a3.9 3.9 0 01-5.5 0',
+  share: 'M12 15V3m-4 4 4-4 4 4 M6 11H4v9h16v-9h-2',
+  rss: 'M4 5a15 15 0 0115 15 M4 11a9 9 0 019 9 M5 18a1 1 0 100 2 1 1 0 000-2',
+  contents: 'M4 6h16 M4 12h12 M4 18h8',
+  useful: 'M12 20l-7.5-7.4C-1.2 6.7 6.9.2 12 7c5.1-6.8 13.2-.3 7.5 5.6z',
+  tried: 'M7 12l3.3 3.5L18 8 M20 12a8 8 0 11-5.6-7.6',
+  unclear: 'M6 4h12a2 2 0 012 2v9a2 2 0 01-2 2h-7l-5 4v-4H4V6a2 2 0 012-2z M8 9h8 M8 12h5',
+};
+---
+
+<svg
+  aria-hidden="true"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.6"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d={paths[Astro.props.name]} />
+</svg>

@@ -5,29 +5,49 @@ interface Props {
 const { filename } = Astro.props;
 ---
 
-<div class="snippet" data-snippet>
+<div class="snippet" data-snippet data-filename={filename}>
   <div class="filebar">
     <span>{filename}</span>
-    <button type="button" hidden>
-      Copy code
-    </button>
+    <div class="actions">
+      <button type="button" hidden data-copy>
+        Copy code
+      </button>
+      <button type="button" hidden data-download>
+        Download
+      </button>
+    </div>
   </div>
   <slot />
   <span class="feedback" role="status"></span>
 </div>
 
 <script>
-  for (const snippet of document.querySelectorAll('[data-snippet]')) {
+  for (const snippet of document.querySelectorAll<HTMLElement>('[data-snippet]')) {
     const code = snippet.querySelector('pre code');
     if (!code) continue;
     const button = snippet.querySelector('button')!;
     const status = snippet.querySelector('[role=status]')!;
+    const download = snippet.querySelector<HTMLButtonElement>('[data-download]')!;
+    download.hidden = false;
+    download.addEventListener('click', () => {
+      const href = URL.createObjectURL(
+        new Blob([code.textContent ?? ''], { type: 'text/javascript;charset=utf-8' }),
+      );
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = snippet.dataset.filename!;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
+    });
+    let reset = 0;
     button.hidden = false;
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(code.textContent ?? '');
         status.textContent = 'Copied to clipboard.';
+        button.textContent = 'Copied ✓';
       } catch {
+        button.textContent = 'Use Copy';
         const range = document.createRange();
         range.selectNodeContents(code);
         const selection = getSelection();
@@ -35,6 +55,11 @@ const { filename } = Astro.props;
         selection?.addRange(range);
         status.textContent = 'Code selected. Use your browser’s Copy command.';
       }
+      clearTimeout(reset);
+      reset = window.setTimeout(() => {
+        button.textContent = 'Copy code';
+        status.textContent = '';
+      }, 3500);
     });
   }
 </script>
@@ -68,9 +93,21 @@ const { filename } = Astro.props;
     margin: 0;
     border-radius: 0;
   }
-  .feedback:not(:empty) {
-    display: block;
-    padding: 0.45rem 0.9rem;
+  .actions {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+  [data-copy] {
+    min-width: 7.5ch;
+  }
+  .feedback {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+
     color: #c8e7dc;
     font-size: 0.82rem;
   }

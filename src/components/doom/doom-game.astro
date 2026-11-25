@@ -375,9 +375,13 @@ const weaponSlots = [
 </div>
 
 <script>
-  import { mountGame } from '@/doom/game';
+  import { mountNear } from '@/doom/mount-near';
 
-  document.querySelectorAll<HTMLElement>('[data-doom-game]').forEach(mountGame);
+  for (const game of document.querySelectorAll<HTMLElement>('[data-doom-game]')) {
+    const load = async () => (await import('@/doom/game')).mountGame;
+    if (game.hasAttribute('data-game-windowed')) load().then((mount) => mount(game));
+    else mountNear(game, load);
+  }
 </script>
 
 <style>

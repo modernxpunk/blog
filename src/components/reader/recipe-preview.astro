@@ -1,0 +1,118 @@
+---
+import { getImage } from 'astro:assets';
+import atlas from '@/assets/desktop/moonlit-lake/guardian-wingbeat.webp';
+import { forEachGenieRow } from '@/desktop/genie-geometry';
+interface Props {
+  kind: 'wing' | 'genie';
+}
+const { kind } = Astro.props;
+const sheet =
+  kind === 'wing' && (await getImage({ src: atlas, width: 1024, format: 'webp', quality: 80 }));
+function mesh(progress: number) {
+  const from = { left: 12, top: 8, width: 80, height: 42 };
+  const dock = { left: 130, top: 65, width: 15, height: 6 };
+  const rows: string[][] = [];
+  forEachGenieRow(from, dock, progress, 8, (_, x, y, w) => {
+    rows.push([0, 0.25, 0.5, 0.75, 1].map((u) => (x + u * w).toFixed(1) + ' ' + y.toFixed(1)));
+  });
+  return (
+    rows.map((r) => 'M' + r[0] + 'L' + r[4]).join('') +
+    rows[0].map((_, col) => 'M' + rows.map((r) => r[col]).join('L')).join('')
+  );
+}
+---
+
+<div class:list={['plate', kind]} data-recipe-preview aria-hidden="true">
+  {sheet ? (
+    <span class="wing-sheet" style={`background-image:url(${sheet.src})`}></span>
+  ) : (
+    <svg viewBox="0 0 160 80" fill="none" stroke-linejoin="round">
+      <path class="dock" d="M123 72h29" />
+      <path
+        class="mesh"
+        d={mesh(0.42)}
+        style={`--fold:path('${mesh(0.9)}');--open:path('${mesh(0.05)}')`}
+      />
+    </svg>
+  )}
+</div>
+<script>
+  if (matchMedia('(hover:none) and (prefers-reduced-motion:no-preference)').matches) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.setAttribute('data-play', '');
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.65 },
+    );
+    document.querySelectorAll('[data-recipe-preview]').forEach((el) => observer.observe(el));
+  }
+</script>
+<style>
+  .plate {
+    width: 100%;
+    height: 100%;
+    min-height: 5rem;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    background-color: var(--surface);
+    background-image: radial-gradient(var(--border) 0.8px, transparent 0.9px);
+    background-size: 9px 9px;
+  }
+  .plate.wing {
+    background-color: #211d20;
+    background-image: radial-gradient(#4c4143 0.8px, transparent 0.9px);
+  }
+  .wing-sheet {
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 1;
+    background-size: 800% 400%;
+    background-position: 0 0;
+  }
+  svg {
+    width: 94%;
+    height: 100%;
+    stroke: var(--secondary);
+    stroke-width: 1.1;
+  }
+  .dock {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.preview-link:is(:hover, :focus-within)) .wing-sheet,
+    .plate[data-play] .wing-sheet {
+      animation:
+        wing-x 0.31s steps(8, end) 4,
+        wing-y 1.24s steps(4, end) 1;
+    }
+    :global(.preview-link:is(:hover, :focus-within)) .mesh,
+    .plate[data-play] .mesh {
+      animation: fold 1.65s ease-in-out 1;
+    }
+    @keyframes wing-x {
+      to {
+        background-position-x: 114.285714%;
+      }
+    }
+    @keyframes wing-y {
+      to {
+        background-position-y: 133.333333%;
+      }
+    }
+    @keyframes fold {
+      24% {
+        d: var(--open);
+      }
+      68% {
+        d: var(--fold);
+      }
+    }
+  }
+</style>

@@ -150,7 +150,6 @@ const itemLayout: [string, number, number][] = [
   ['skull-yellow', 21.55, 16.65],
   ['key-red', 22.55, 15.55],
 ];
-const pickupKinds = new Set(itemLayout.map(([kind]) => kind));
 
 const alternatePositions: [number, number][] = [
   [8.5, 3.45],
@@ -1296,14 +1295,18 @@ export class Simulation {
             Boolean(next.world.sectorAt(enemy.x, enemy.y))
           );
         }) && saved.drones.length === initial.drones.length,
-      items: array(saved.items, (value) => {
-        const item = value as Item;
-        return (
-          shape(item, initial.items[0]) &&
-          pickupKinds.has(item.kind) &&
-          Boolean(next.world.sectorAt(item.x, item.y))
-        );
-      }),
+      items:
+        array(saved.items, (value) => shape(value, initial.items[0])) &&
+        saved.items.length >= initial.items.length &&
+        saved.items.every((item, index) => {
+          const placed = initial.items[index];
+          if (placed)
+            return item.kind === placed.kind && item.x === placed.x && item.y === placed.y;
+          return (
+            (item.kind === 'bullets' || item.kind === 'shotgun') &&
+            Boolean(next.world.sectorAt(item.x, item.y))
+          );
+        }),
       barrels:
         array(saved.barrels, (value) => shape(value, initial.barrels[0]) && point(value)) &&
         saved.barrels.length === initial.barrels.length,

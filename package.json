@@ -5,12 +5,15 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:vercel": "VERCEL=1 astro build",
+    "feedback:serve": "node server/feedback.mts",
     "preview": "astro preview",
     "lint": "oxlint",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "check": "astro check --minimumFailingSeverity warning",
     "test": "pnpm run test:quality-gate && pnpm run test:e2e",
+    "test:vercel": "pnpm run build:vercel && node --test scripts/vercel-output.test.mts",
     "test:quality-gate": "node --test .agents/skills/repo-quality-gate/scripts/run.test.mjs",
     "test:browser": "playwright test",
     "test:e2e": "pnpm run build && pnpm run test:browser",
@@ -26,8 +29,10 @@
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/ts-plugin": "^1.10.12",
+    "@astrojs/vercel": "11.0.22",
+    "@libsql/client": "0.18.0",
     "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.3.5",
+    "astro": "^7.4.13",
     "modern-screenshot": "4.7.0",
     "sharp": "^0.35.0",
     "tailwindcss": "^4.3.3"
@@ -48,7 +53,7 @@
     "*.{astro,js,jsx,ts,tsx,mjs,cjs}": "pnpm run lint"
   },
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "packageManager": "pnpm@10.34.7"
 }

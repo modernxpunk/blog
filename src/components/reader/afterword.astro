@@ -1,0 +1,288 @@
+---
+import Mark from './mark.astro';
+const path = Astro.url.pathname.replace(/^\/|\/$/g, '');
+const choices = [
+  ['useful', 'Helpful'],
+  ['tried', 'Tried it'],
+  ['unclear', 'Needs detail'],
+] as const;
+const repo = import.meta.env.PUBLIC_GISCUS_REPO;
+const config = {
+  repo,
+  repoId: import.meta.env.PUBLIC_GISCUS_REPO_ID,
+  category: import.meta.env.PUBLIC_GISCUS_CATEGORY,
+  categoryId: import.meta.env.PUBLIC_GISCUS_CATEGORY_ID,
+};
+const discussion = Object.values(config).every(Boolean);
+---
+
+<footer class="afterword not-prose">
+  <section
+    class="response"
+    data-votes={`/api/feedback/${path}`}
+    hidden
+    aria-label="Reader feedback"
+  >
+    <h2>Was this useful?</h2>
+    <div class="votes">
+      {choices.map(([value, label]) => (
+        <button type="button" data-vote={value} disabled aria-pressed="false">
+          <Mark name={value} />
+          {label}
+          <span data-count></span>
+        </button>
+      ))}
+    </div>
+    <div class="vote-message">
+      <span role="status"></span>
+      <button type="button" class="text-button" hidden data-retry>
+        Retry
+      </button>
+    </div>
+  </section>
+  {discussion && (
+    <details class="discussion" data-comments={JSON.stringify(config)} data-term={'/' + path + '/'}>
+      <summary>Comments</summary>
+      <p>Read the discussion or sign in with GitHub to reply.</p>
+      <div class="giscus"></div>
+      <a class="text-button" href={`https://github.com/${repo}/discussions`}>
+        Open GitHub Discussions ↗
+      </a>
+    </details>
+  )}
+  <div class="subscribe" data-feed={new URL('/rss.xml', Astro.site).href}>
+    <div>
+      <h2>Follow via RSS</h2>
+      <p>New recipes and posts in your feed reader.</p>
+    </div>
+    <div class="feed-actions">
+      <a class="reader-action" href="/rss.xml">
+        <Mark name="rss" />
+        Open feed
+      </a>
+      <button type="button" class="reader-action" data-copy-feed hidden>
+        Copy feed URL
+      </button>
+    </div>
+    <span class="reader-note" role="status" data-notice></span>
+    <input hidden class="reader-url" aria-label="Feed URL to copy" readonly />
+  </div>
+</footer>
+<script>
+  import { copyAddress } from '@/reader/copy-address';
+  for (const feed of document.querySelectorAll<HTMLElement>('[data-feed]')) {
+    const copy = feed.querySelector('button')!;
+    copy.hidden = false;
+    copy.addEventListener('click', () => copyAddress(feed, feed.dataset.feed!));
+  }
+  for (const box of document.querySelectorAll<HTMLElement>('[data-votes]')) {
+    const buttons = [...box.querySelectorAll<HTMLButtonElement>('[data-vote]')];
+    const retry = box.querySelector<HTMLButtonElement>('[data-retry]')!;
+    const status = box.querySelector('[role=status]')!;
+    let busy = false;
+    let mine: string | null = null;
+    async function sync(vote?: string) {
+      if (busy) return;
+      busy = true;
+      retry.hidden = true;
+      box.setAttribute('aria-busy', 'true');
+      try {
+        const response = await fetch(box.dataset.votes! + (vote ? '?vote=' + vote : ''), {
+          method: vote ? 'PUT' : 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!response.ok) throw new Error('Unavailable');
+        const data = await response.json();
+        if (
+          !buttons.every(
+            (b) =>
+              Number.isSafeInteger(data.counts?.[b.dataset.vote!]) &&
+              data.counts[b.dataset.vote!] >= 0,
+          )
+        )
+          throw new Error('Invalid feedback');
+        mine = data.mine;
+        for (const b of buttons) {
+          const choice = b.dataset.vote!;
+          b.querySelector('[data-count]')!.textContent = String(data.counts[choice]);
+          b.setAttribute('aria-pressed', String(mine === choice));
+          b.disabled = false;
+        }
+        status.textContent = vote ? (mine ? 'Reaction saved.' : 'Reaction removed.') : '';
+      } catch {
+        buttons.forEach((b) => (b.disabled = true));
+        status.textContent = vote
+          ? 'Could not confirm your reaction. Refresh the counts to try again.'
+          : 'Reader feedback is temporarily unavailable.';
+        retry.hidden = false;
+      } finally {
+        busy = false;
+        box.removeAttribute('aria-busy');
+      }
+    }
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => sync(mine === b.dataset.vote ? 'none' : b.dataset.vote)),
+    );
+    retry.addEventListener('click', () => sync());
+    box.hidden = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          observer.disconnect();
+          void sync();
+        }
+      },
+      { rootMargin: '350px' },
+    );
+    observer.observe(box);
+  }
+  for (const panel of document.querySelectorAll<HTMLDetailsElement>('[data-comments]')) {
+    function load() {
+      const container = panel.querySelector<HTMLElement>('.giscus')!;
+      if (!panel.open || container.childElementCount) return;
+      const config = JSON.parse(panel.dataset.comments!);
+      const script = document.createElement('script');
+      Object.assign(script.dataset, config, {
+        mapping: 'specific',
+        term: panel.dataset.term,
+        strict: '1',
+        reactionsEnabled: '0',
+        emitMetadata: '0',
+        inputPosition: 'top',
+        theme: 'noborder_dark',
+        lang: 'en',
+      });
+      script.src = 'https://giscus.app/client.js';
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.onerror = () => {
+        script.remove();
+        panel.querySelector('p')!.textContent =
+          'Comments could not load. Read the thread on GitHub or reopen to retry.';
+      };
+      container.append(script);
+    }
+    panel.addEventListener('toggle', load);
+    if (new URLSearchParams(location.search).has('giscus')) {
+      panel.open = true;
+      load();
+    }
+  }
+</script>
+<style>
+  .afterword {
+    margin: clamp(2rem, 6vw, 4rem) auto 0;
+    border-top: 1px solid var(--border);
+    color: var(--foreground);
+  }
+  h2,
+  summary {
+    margin: 0;
+    color: var(--foreground);
+    font:
+      500 clamp(1.35rem, 2vw, 1.65rem)/1.2 Georgia,
+      serif;
+  }
+  .response {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.5rem 1.6rem;
+    padding: 1.5rem 0 0.75rem;
+  }
+  .response[hidden] {
+    display: none;
+  }
+  .votes,
+  .feed-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .votes button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.55rem;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 0.45rem;
+    font-size: 0.87rem;
+    cursor: pointer;
+  }
+  .votes button:enabled:hover,
+  .votes button[aria-pressed='true'] {
+    border-color: var(--secondary);
+    color: var(--primary);
+    background: var(--surface);
+  }
+  .votes button:disabled {
+    cursor: default;
+  }
+  .votes [data-count] {
+    min-width: 1ch;
+    font:
+      0.8rem ui-monospace,
+      monospace;
+    color: var(--muted);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .votes button[aria-pressed='true'] svg {
+      animation: respond 0.32s ease-out;
+    }
+    @keyframes respond {
+      45% {
+        transform: scale(1.23) rotate(-8deg);
+      }
+    }
+  }
+  .vote-message {
+    grid-column: 1/-1;
+    min-height: 1.4rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .text-button {
+    text-decoration: underline;
+    color: var(--secondary);
+    cursor: pointer;
+    padding: 0.35rem;
+  }
+  .discussion,
+  .subscribe {
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 0;
+  }
+  summary {
+    cursor: pointer;
+  }
+  .discussion p,
+  .subscribe p {
+    margin: 0.4rem 0 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  .giscus {
+    margin: 1rem 0;
+  }
+  .subscribe {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+  }
+  .subscribe > div:first-child {
+    margin-right: auto;
+  }
+  @media (max-width: 38rem) {
+    .response {
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+    .votes button {
+      padding-inline: 0.55rem;
+    }
+  }
+</style>

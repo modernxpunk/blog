@@ -817,6 +817,7 @@ export function mountGame(root: HTMLElement) {
   document.addEventListener(
     'keydown',
     (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (phase !== 'playing') {
         if (
           event.code === 'Escape' &&
@@ -838,7 +839,7 @@ export function mountGame(root: HTMLElement) {
         return;
       }
       if (!locked && document.activeElement !== canvas) return;
-      if (event.code === 'KeyM' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (event.code === 'KeyM') {
         event.preventDefault();
         if (!event.repeat) setAutomap(automap.hasAttribute('hidden'));
         return;
@@ -854,7 +855,7 @@ export function mountGame(root: HTMLElement) {
         event.preventDefault();
         return;
       }
-      if (/^Digit[1-7]$/.test(event.code) && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (/^Digit[1-7]$/.test(event.code)) {
         event.preventDefault();
         if (!event.repeat) game.selectWeapon(Number(event.code.at(-1)));
         return;

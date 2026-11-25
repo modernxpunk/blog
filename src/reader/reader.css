@@ -1,0 +1,52 @@
+.reader-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.3rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.reader-action:hover,
+.reader-action[aria-pressed='true'] {
+  background: var(--surface-raised);
+  color: var(--foreground);
+}
+.reader-action[aria-pressed='true'] svg {
+  fill: var(--secondary);
+  stroke: var(--secondary);
+}
+.reader-action[hidden],
+[data-reading-list] [hidden],
+.reader-url[hidden] {
+  display: none;
+}
+.reader-tools {
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.4rem;
+  margin-top: 0.65rem;
+}
+.reader-tools > .reader-action:first-child {
+  margin-left: -0.65rem;
+}
+.reader-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.reader-url {
+  width: min(100%, 25rem);
+  padding: 0.45rem;
+  border: 1px solid var(--secondary);
+  background: var(--surface);
+}
+[data-reading-body] :is(h2, [id]) {
+  scroll-margin-top: 4rem;
+}

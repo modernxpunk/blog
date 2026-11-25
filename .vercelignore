@@ -1,0 +1,7 @@
+.reader-data/
+.env*
+.agents/
+.impeccable/
+.superpowers/
+test-results/
+playwright-report/

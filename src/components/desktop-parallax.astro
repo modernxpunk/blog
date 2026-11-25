@@ -97,6 +97,7 @@ const framingStyles = framings
         <div class="plane" data-plane={name} style={style}>
           <img
             data-depth={name}
+            data-atmosphere={['cirrus', 'mist', 'inlet-haze'].includes(name) || undefined}
             data-src={image.src}
             data-srcset={srcset}
             sizes={sizes}
@@ -144,9 +145,11 @@ const framingStyles = framings
     const lifetime = new AbortController();
     const { signal } = lifetime;
     const water = lakeWater(painting, signal);
-    const guardian = guardianBehavior(
-      painting.querySelector<HTMLElement>('[data-guardian]')!,
-      signal,
+    const rig = painting.querySelector<HTMLElement>('[data-guardian]')!;
+    const guardian = guardianBehavior(rig, signal);
+    const limbs = [...rig.querySelectorAll('img')];
+    const structure = images.filter((image) =>
+      image.matches('[data-depth]:not([data-atmosphere])'),
     );
     const game = workspace.querySelector<HTMLElement>('[data-window="doom"]');
     const decoded = new Set<HTMLImageElement>();
@@ -228,11 +231,14 @@ const framingStyles = framings
         inView &&
         !pageAway &&
         game?.dataset.windowState !== 'open';
-      running = available && decoded.size === images.length;
-      scene.toggleAttribute('data-ready', motionEnabled && decoded.size === images.length);
+      const ready = structure.every((image) => decoded.has(image));
+      const rigReady = limbs.every((image) => decoded.has(image));
+      running = available && ready;
+      scene.toggleAttribute('data-ready', motionEnabled && ready);
+      rig.hidden = !rigReady;
       scene.toggleAttribute('data-paused', !running);
       water(running);
-      guardian(running);
+      guardian(running && rigReady);
       checkBudget();
       if (!running) {
         cancelAnimationFrame(frame);
@@ -255,6 +261,7 @@ const framingStyles = framings
               try {
                 await image.decode();
                 decoded.add(image);
+                image.toggleAttribute('data-decoded', true);
               } catch {
                 return;
               }
@@ -266,6 +273,7 @@ const framingStyles = framings
             'error',
             () => {
               decoded.delete(image);
+              image.removeAttribute('data-decoded');
               sync();
             },
             { signal },
@@ -369,6 +377,11 @@ const framingStyles = framings
     .parallax {
       position: fixed;
       height: 100dvh;
+      container: wallpaper / size;
+    }
+    .aperture {
+      /* Keep the overscan for sizing the painting, but frame it to the phone. */
+      container-name: none;
     }
   }
 
@@ -404,6 +417,9 @@ const framingStyles = framings
   .plane canvas {
     position: absolute;
   }
+  [data-atmosphere]:not([data-decoded]) {
+    visibility: hidden;
+  }
   [data-waterline] {
     bottom: 0;
     left: 0;
@@ -414,6 +430,13 @@ const framingStyles = framings
   @media (min-width: 1921px), (min-width: 1100px) and (min-resolution: 1.5dppx) {
     .painting {
       --poster: var(--large-poster);
+    }
+  }
+
+  /* Select the phone poster before the first container layout starts a download. */
+  @media (width <= 49rem) and (aspect-ratio < 1) {
+    .painting {
+      --poster: var(--portrait-poster);
     }
   }
 

@@ -12,7 +12,7 @@ test('renders the article without JavaScript and links to the chapters', async (
   try {
     await noScript.goto(new URL(article, (await page.request.get('/')).url()).href);
     await expect(noScript.getByRole('heading', { level: 1 })).toHaveText('The Math Behind DOOM');
-    await expect(noScript.getByRole('heading', { level: 2 })).toHaveCount(9);
+    await expect(noScript.getByRole('article').getByRole('heading', { level: 2 })).toHaveCount(9);
     await expect(noScript.locator('#perspective .equation')).toContainText('→ (400, 120)');
     await expect(noScript.locator('#perspective .equation')).toContainText('→ (400, 280)');
     await expect(noScript.getByRole('link', { name: /horizontal spans/ })).toHaveAttribute(
@@ -42,6 +42,13 @@ test('the labs recalculate projections, traversal, and rendering workload', asyn
   const control = (number: number, name: string) =>
     lab(number).locator(`[data-lab-control="${name}"]`);
 
+  async function visit(number: number) {
+    await lab(number).scrollIntoViewIfNeeded();
+    await expect(lab(number)).toHaveAttribute('data-ready', 'true');
+  }
+  await expect(lab(7)).not.toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('[data-game-position]')).toHaveText('—');
+  await visit(1);
   await expect(lab(1).locator('[data-lab-view="frame"]')).toBeVisible();
   await expect(field(1, 'pose')).not.toHaveText('—');
   const pose = await field(1, 'pose').innerText();
@@ -61,6 +68,7 @@ test('the labs recalculate projections, traversal, and rendering workload', asyn
   }
   await expect(field(1, 'pose')).not.toHaveText(rotated);
 
+  await visit(2);
   await expect(field(2, 'focal')).toHaveText('320.0 px');
   if (isMobile) {
     await page.locator('#perspective').getByRole('link', { name: 'Jump to diagram' }).click();
@@ -80,6 +88,7 @@ test('the labs recalculate projections, traversal, and rendering workload', asyn
   await control(2, 'yaw').fill('180');
   await expect(field(2, 'screen')).toHaveText('Too close or behind');
 
+  await visit(3);
   const visibility = lab(3).getByRole('combobox', { name: 'Visibility method' });
   await expect(field(3, 'projected')).not.toHaveText('—');
   const projected = await field(3, 'projected').innerText();
@@ -101,6 +110,7 @@ test('the labs recalculate projections, traversal, and rendering workload', asyn
   const bspLink = page.getByRole('link', { name: 'BSP', exact: true });
   await bspLink.click();
   await expect(bspLink).toHaveAttribute('aria-current', 'location');
+  await visit(4);
   await expect(field(4, 'step')).not.toHaveText('—');
   const first = await field(4, 'step').innerText();
   await lab(4).getByRole('button', { name: 'Next step' }).click();
@@ -114,13 +124,23 @@ test('the labs recalculate projections, traversal, and rendering workload', asyn
   await pauseTraversal.press('Enter');
   await expect(playTraversal).toBeFocused();
 
+  await visit(5);
   const stage = await field(5, 'stage').innerText();
   await lab(5).getByRole('button', { name: 'Next step' }).click();
   await expect(field(5, 'stage')).not.toHaveText(stage);
+  await visit(6);
+  const texture = lab(6).locator('canvas');
+  const pixels = () => texture.evaluate((node: HTMLCanvasElement) => node.toDataURL());
+  await control(6, 'yaw').fill('28');
+  const corrected = await pixels();
+  await control(6, 'perspective').uncheck();
+  expect((await pixels()) === corrected).toBe(false);
+  await control(6, 'perspective').check();
+  expect((await pixels()) === corrected).toBe(true);
   await control(6, 'style').selectOption('wireframe');
   await expect(field(6, 'columns')).not.toHaveText('—');
 
-  await page.locator('#performance').scrollIntoViewIfNeeded();
+  await visit(7);
   await expect(field(7, 'frameMs')).toContainText(/\d/);
   await expect(lab(7)).toHaveAttribute('data-samples', /[1-9]/);
   await control(7, 'resolution').selectOption('160');
@@ -180,6 +200,21 @@ test('starts the mission, moves and fires, inspects a wall, pauses, and restarts
     await game.getByRole('button', { name: 'Fire' }).tap();
   } else {
     await item('view').focus();
+    for (const chord of [
+      { code: 'KeyS', metaKey: true },
+      { code: 'KeyA', ctrlKey: true },
+      { code: 'ArrowLeft', altKey: true },
+    ]) {
+      const allowed = await item('view').evaluate(
+        (view, init) =>
+          view.dispatchEvent(
+            new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true }),
+          ),
+        chord,
+      );
+      expect(allowed).toBe(true);
+    }
+    await expect(item('position')).toHaveText(start);
     await page.keyboard.down('w');
     try {
       await expect(item('position')).not.toHaveText(start);

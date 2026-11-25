@@ -105,7 +105,10 @@ const probe = Math.ceil(rayColumns / 2);
 <script>
   import { mountRayLab } from '@/doom/raycasting';
 
-  document.querySelectorAll<HTMLDetailsElement>('[data-doom-ray-lab]').forEach(mountRayLab);
+  for (const lab of document.querySelectorAll<HTMLDetailsElement>('[data-doom-ray-lab]')) {
+    if (lab.open) mountRayLab(lab);
+    else lab.addEventListener('toggle', () => mountRayLab(lab), { once: true });
+  }
 </script>
 
 <style>

@@ -59,7 +59,7 @@ function parseControls(root: HTMLElement) {
   );
 }
 
-function mountLab(root: HTMLElement) {
+export function mountLab(root: HTMLElement) {
   const chapter = Number(root.dataset.doomLab);
   const lifecycle = new AbortController();
   const listener = { signal: lifecycle.signal };
@@ -138,8 +138,9 @@ function mountLab(root: HTMLElement) {
   const samples: FrameSample[] = [];
 
   function getCamera(map: World): Camera {
-    const x = number('x', map.spawn.x);
-    const y = number('y', map.spawn.y);
+    // Look along the courtyard's masonry divider for the texture comparison.
+    const x = number('x', chapter === 6 ? 15.85 : map.spawn.x);
+    const y = number('y', chapter === 6 ? 7.55 : map.spawn.y);
     const angle = number('yaw', 0) * radians;
     const fov = number('fov', 75) * radians;
     return { x, y, angle, fov, z: (map.sectorAt(x, y)?.floor ?? 0) + 0.55 };
@@ -370,6 +371,7 @@ function mountLab(root: HTMLElement) {
       case 6: {
         const stats = draw(map, camera, {
           style: value('style', 'textured') as RenderOptions['style'],
+          affineWalls: !checked('perspective'),
           planes: checked('planes'),
           shade: checked('shade'),
           sprites: checked('sprites') ? sprites : [],
@@ -534,16 +536,4 @@ function mountLab(root: HTMLElement) {
     cancelAnimationFrame(performanceFrame);
     cancelAnimationFrame(projectionAnimation);
   };
-}
-
-export function mountDoomLabs() {
-  const roots = [...document.querySelectorAll<HTMLElement>('[data-doom-lab]')];
-  let teardown = roots.map(mountLab);
-  window.addEventListener('pagehide', () => {
-    for (const unmount of teardown) unmount();
-    teardown = [];
-  });
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) teardown = roots.map(mountLab);
-  });
 }
