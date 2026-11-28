@@ -36,7 +36,7 @@ fonts, which the site then serves from its own files.
 The article stays static. Each entry's canonical path identifies its bookmark,
 discussion, and feedback. Bookmarks live in localStorage on the reader's device.
 Native share, link copying, snippet downloads, and the RSS feed work independently
-of either service below. Recipe previews opt in with `preview: wing` or
+of either service below. The Genie recipe enables its animated preview with
 `preview: genie` in frontmatter.
 
 ### Anonymous reactions

@@ -22,7 +22,7 @@ const recipes = defineCollection({
     title: z.string(),
     description: z.string(),
     pubDate: articleDate,
-    preview: z.enum(['genie', 'wing']).optional(),
+    preview: z.literal('genie').optional(),
   }),
 });
 

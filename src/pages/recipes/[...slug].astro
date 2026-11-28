@@ -21,8 +21,6 @@ const { Content, headings } = await render(recipe);
 const sections = headings.filter((h) => h.depth === 2);
 if (recipe.data.preview === 'genie')
   sections.unshift({ depth: 2, slug: 'playground', text: 'Playground' });
-if (recipe.data.preview === 'wing')
-  sections.unshift({ depth: 2, slug: 'wing-study', text: 'Wing study' });
 ---
 
 <Layout title={title} description={description} article={{ pubDate }}>
