@@ -1,0 +1,239 @@
+---
+import Guardian from '../components/terrace-guardian.astro';
+import { wingMotions } from '../desktop/wing-motion';
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Guardian · Animation playground</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="/">← Desktop</a>
+        <h1>Guardian motion study</h1>
+      </header>
+      <div class="studies">
+        {['A', 'B'].map((id, i) => (
+          <section>
+            <label class="variant">
+              {id}
+              <select aria-label={'Motion ' + id} data-variant>
+                {Object.entries(wingMotions).map(([key, m]) => (
+                  <option value={key} selected={key === (i ? 'power' : 'flap')}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div class="stage">
+              <Guardian instance={'study-' + id} />
+            </div>
+          </section>
+        ))}
+      </div>
+      <form onsubmit="return false">
+        <div class="transport">
+          <button type="button" data-play>
+            Play
+          </button>
+          <button type="button" data-restart>
+            Restart
+          </button>
+          <label>
+            <input type="checkbox" name="loop" checked /> Loop
+          </label>
+          <button type="button" data-step="-1" aria-label="Previous frame">
+            −1 frame
+          </button>
+          <button type="button" data-step="1" aria-label="Next frame">
+            +1 frame
+          </button>
+        </div>
+        <label class="timeline">
+          Frame <output data-frame>0</output>
+          <input type="range" name="frame" min="0" max="74" value="0" />
+        </label>
+        <div class="knobs">
+          {[
+            ['speed', 0.25, 2, 1],
+            ['intensity', 0, 2, 1],
+            ['amplitude', 0, 1.35, 1],
+            ['duration', 0.5, 8, 1.23],
+          ].map(([name, min, max, value]) => (
+            <label>
+              {name}
+              <output>{value}</output>
+              <input
+                type="range"
+                name={String(name)}
+                min={min}
+                max={max}
+                step="0.01"
+                value={value}
+              />
+            </label>
+          ))}
+        </div>
+        <footer>
+          <select aria-label="Saved presets" data-presets>
+            <option value="">Saved presets</option>
+          </select>
+          <input
+            name="presetName"
+            aria-label="Preset name"
+            placeholder="Preset name"
+            maxlength="60"
+          />
+          <button type="button" data-save>
+            Save preset
+          </button>
+          <button type="button" data-reset>
+            Reset
+          </button>
+          <button type="button" data-export>
+            Export JSON
+          </button>
+          <span role="status"></span>
+        </footer>
+      </form>
+    </main>
+  </body>
+</html>
+<script src="./playground.ts"></script>
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #110f17;
+    color: #ede3db;
+    font:
+      1rem/1.4 system-ui,
+      sans-serif;
+    color-scheme: dark;
+  }
+  main {
+    max-width: 72rem;
+    margin: auto;
+    padding: clamp(1rem, 4vw, 3rem);
+  }
+  a {
+    color: #ceaea4;
+  }
+  h1 {
+    font:
+      normal clamp(2.3rem, 6vw, 4.7rem)/1 Georgia,
+      serif;
+    margin: 1rem 0 2rem;
+  }
+  .studies,
+  .knobs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+  }
+  .studies section,
+  form {
+    border: 1px solid #504454;
+    background: #211b28;
+  }
+  .variant,
+  .transport,
+  footer {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    padding: 0.8rem;
+  }
+  .variant {
+    color: #ebbf92;
+    border-bottom: 1px solid #493b4c;
+  }
+  .stage {
+    container-type: size;
+    height: clamp(9rem, 33vw, 24rem);
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 44% 30%, #514658, #221b2a 70%);
+  }
+  .stage:after {
+    content: '';
+    position: absolute;
+    bottom: 9%;
+    left: 19%;
+    width: 46%;
+    height: 3%;
+    border-block: 2px solid #867789;
+    background: #473b4d;
+  }
+  .stage [data-guardian] {
+    width: min(42cqw, 70cqh) !important;
+    left: 6% !important;
+    top: auto !important;
+    bottom: 10%;
+  }
+  form {
+    margin-top: 1rem;
+    padding: 0.8rem;
+  }
+  input[name='presetName'],
+  button,
+  select {
+    background: #302836;
+    color: inherit;
+    border: 1px solid #79677b;
+    padding: 0.45rem 0.7rem;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #f3bb88;
+  }
+  input {
+    accent-color: #d4a58c;
+  }
+  .knobs,
+  .timeline {
+    padding: 0.8rem;
+  }
+  .knobs label,
+  .timeline {
+    text-transform: capitalize;
+  }
+  .knobs input,
+  .timeline input {
+    display: block;
+    width: 100%;
+  }
+  output {
+    float: right;
+    font-variant-numeric: tabular-nums;
+    color: #d4ac98;
+  }
+  footer {
+    border-top: 1px solid #493b4c;
+  }
+  footer span {
+    font-size: 0.9rem;
+  }
+  @media (max-width: 520px) {
+    .variant {
+      display: grid;
+      gap: 0.2rem;
+    }
+    .variant select {
+      width: 100%;
+      font-size: 0.85rem;
+    }
+    .studies {
+      gap: 0.35rem;
+    }
+  }
+</style>

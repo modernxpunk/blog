@@ -2,9 +2,10 @@
 import { getImage } from 'astro:assets';
 import scene from '../assets/desktop/moonlit-lake/registration.json';
 import sequence from '../assets/desktop/moonlit-lake/guardian-wingbeat.json';
-import sheet from '../assets/desktop/moonlit-lake/guardian-wingbeat.webp';
+import { wingMotions, type WingMotion } from '../desktop/wing-motion';
 import terrace from '../assets/desktop/moonlit-lake/balustrade.webp';
 
+const { instance = 'guardian' } = Astro.props;
 const textures = import.meta.glob<{ default: ImageMetadata }>(
   '../assets/desktop/moonlit-lake/guardian-*.webp',
   { eager: true },
@@ -14,10 +15,33 @@ const {
   size,
   parts,
 } = scene.guardian;
-const compact = await getImage({ src: sheet, width: sheet.width / 2, format: 'webp', quality: 90 });
+const atlases = Object.fromEntries(
+  await Promise.all(
+    Object.keys(wingMotions).map(async (key) => {
+      const id = key as WingMotion;
+      const name = id === 'flap' ? 'guardian-wingbeat' : 'guardian-wingbeat-' + id;
+      const image = textures[`../assets/desktop/moonlit-lake/${name}.webp`]?.default;
+      if (!image) return [id, null];
+      const small = await getImage({
+        src: image,
+        width: image.width / 2,
+        format: 'webp',
+        quality: 90,
+      });
+      return [
+        id,
+        {
+          src: image.src,
+          srcset: `${small.src} ${small.attributes.width}w, ${image.src} ${image.width}w`,
+          rows: sequence.frames[id as keyof typeof sequence.frames] / sequence.columns,
+        },
+      ];
+    }),
+  ),
+);
 const [sx, sy, sw, sh] = sequence.rect;
 const wing = parts.find((part) => part.name === 'wing')!;
-const wingRegion = `left:${(100 * sx) / wing.rect[2]}%;top:${(100 * sy) / wing.rect[3]}%;width:${(100 * sw) / wing.rect[2]}%;height:${(100 * sh) / wing.rect[3]}%;--sheet-width:${100 * sequence.columns}%;--sheet-height:${100 * sequence.rows}%`;
+const wingRegion = `left:${(100 * sx) / wing.rect[2]}%;top:${(100 * sy) / wing.rect[3]}%;width:${(100 * sw) / wing.rect[2]}%;height:${(100 * sh) / wing.rect[3]}%;--sheet-width:${100 * sequence.columns}%`;
 const limbs = await Promise.all(
   parts.map(async ({ name, rect: [left, top, w, h], pivot }) => {
     const image = textures[`../assets/desktop/moonlit-lake/guardian-${name}.webp`].default;
@@ -59,8 +83,8 @@ const limbs = await Promise.all(
         {name === 'wing' && (
           <span
             class="wing-sequence"
-            data-wing-sequence={sheet.src}
-            data-srcset={`${compact.src} ${compact.attributes.width}w, ${sheet.src} ${sheet.width}w`}
+            data-wing-sequence
+            data-atlases={JSON.stringify(atlases)}
             data-sizes={`max(${(12 * sw * sequence.columns) / size}vw, ${(22 * sw * sequence.columns) / size}vh)`}
             style={wingRegion}
           />
@@ -68,20 +92,20 @@ const limbs = await Promise.all(
         {name === 'head' && (
           <svg class="eye" viewBox="0 0 529 535" aria-hidden="true" focusable="false">
             <defs>
-              <clipPath id="guardian-socket">
+              <clipPath id={instance + '-socket'}>
                 <path d="M120 185 Q123 172 140 167 Q150 165 156 169 Q146 185 131 188 Q124 190 120 185Z" />
               </clipPath>
-              <radialGradient id="guardian-ember">
+              <radialGradient id={instance + '-ember'}>
                 <stop stop-color="#ffb38a" />
                 <stop offset=".45" stop-color="#ef6156" />
                 <stop offset="1" stop-color="#8b2633" />
               </radialGradient>
-              <radialGradient id="guardian-bloom">
+              <radialGradient id={instance + '-bloom'}>
                 <stop stop-color="#f46a61" stop-opacity=".58" />
                 <stop offset=".5" stop-color="#b73546" stop-opacity=".27" />
                 <stop offset="1" stop-color="#a8263e" stop-opacity="0" />
               </radialGradient>
-              <linearGradient id="guardian-lid" x2=".3" y2="1">
+              <linearGradient id={instance + '-lid'} x2=".3" y2="1">
                 <stop stop-color="#84808e" />
                 <stop offset=".37" stop-color="#696370" />
                 <stop offset=".82" stop-color="#4a444f" />
@@ -94,18 +118,18 @@ const limbs = await Promise.all(
               cy="177"
               rx="39"
               ry="22"
-              fill="url(#guardian-bloom)"
+              fill={`url(#${instance}-bloom)`}
               transform="rotate(-22 137 177)"
             />
-            <g clip-path="url(#guardian-socket)">
+            <g clip-path={`url(#${instance}-socket)`}>
               <path d="M116 161h46v32h-46z" fill="#602d39" />
               <g class="iris">
-                <circle cx="137" cy="177" r="10.5" fill="url(#guardian-ember)" />
+                <circle cx="137" cy="177" r="10.5" fill={`url(#${instance}-ember)`} />
                 <path d="M137 169q4 5.5-1 15-3-9 1-15" fill="#321c2a" />
                 <circle cx="134.5" cy="173.5" r="2.8" fill="#ffdbad" />
               </g>
               <g class="eyelid">
-                <path d="M115 139h50v28q-19 19-48 23z" fill="url(#guardian-lid)" />
+                <path d="M115 139h50v28q-19 19-48 23z" fill={`url(#${instance}-lid)`} />
                 <path d="M116 189q28-4 48-23" fill="none" stroke="#25212b" stroke-width="2.5" />
               </g>
             </g>
@@ -165,9 +189,6 @@ const limbs = await Promise.all(
     transform: translate(-1%, 3%) rotate(-19deg);
     transition: transform 2.6s cubic-bezier(0.35, 0, 0.27, 1);
   }
-  [data-sleeping] [data-limb='wing'] .articulation {
-    transform: rotate(4deg) scaleX(0.93);
-  }
   [data-sleeping] [data-limb='body'] .articulation {
     transform: scale(1.012, 0.976);
   }
@@ -209,9 +230,6 @@ const limbs = await Promise.all(
   }
   :global([data-ready]) [data-limb='head'] {
     animation: guardian-watch 33s ease-in-out -3.8s infinite;
-  }
-  :global([data-ready]) [data-limb='wing'] {
-    animation: guardian-fold 49s ease-in-out -6s infinite;
   }
   :global([data-paused]) .guardian,
   :global([data-paused]) .guardian [data-limb],
@@ -261,23 +279,6 @@ const limbs = await Promise.all(
     69%,
     74% {
       transform: perspective(220px) rotateY(8deg) rotate(-3.5deg);
-    }
-  }
-  @keyframes guardian-fold {
-    0%,
-    32%,
-    60%,
-    100% {
-      transform: perspective(340px) rotateY(0deg) rotate(0deg);
-    }
-    39% {
-      transform: perspective(340px) rotateY(-13deg) rotate(-6.5deg);
-    }
-    43% {
-      transform: perspective(340px) rotateY(-11deg) rotate(-5deg);
-    }
-    51% {
-      transform: perspective(340px) rotateY(-7deg) rotate(-3deg);
     }
   }
 </style>

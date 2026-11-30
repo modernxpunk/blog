@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+import { wingPose, wingMotions, type WingMotion } from '../src/desktop/wing-motion';
 
 test('the carved eye follows the pointer, closes at rest, and opens on keyboard input', async ({
   page,
@@ -32,18 +34,7 @@ test('every fifth click plays a full wing response, including a second group dur
   page,
   isMobile,
 }) => {
-  // Exercise the same interaction on touch hardware without WebGL.
-  if (isMobile)
-    await page.addInitScript(() => {
-      const native = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (
-        this: HTMLCanvasElement,
-        ...args: Parameters<typeof native>
-      ) {
-        if (String(args[0]).includes('webgl')) return null;
-        return Reflect.apply(native, this, args);
-      } as typeof native;
-    });
+  await disableWebGL(page);
   await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
   await page.goto('/');
   const rig = page.locator('[data-ready] [data-guardian]');
@@ -74,7 +65,8 @@ test('every fifth click plays a full wing response, including a second group dur
   await page.clock.runFor(1300);
   expect(await poses.evaluate((s) => s.size)).toBe(32);
   await expect(rig).toHaveAttribute('data-flapping', '');
-  await page.clock.fastForward(1300);
+  await expect(sheet).toHaveCSS('background-image', /guardian-wingbeat-power/);
+  await page.clock.fastForward(1800);
   await expect(rig).not.toHaveAttribute('data-flapping', '');
   await expect(folded).toBeVisible();
   await expect(sheet).toBeHidden();
@@ -108,6 +100,7 @@ test('turning desktop effects off interrupts the reaction and releases the sprit
 test('a missing wing sheet keeps the stone wing visible and the next reaction can recover', async ({
   page,
 }) => {
+  await disableWebGL(page);
   await page.route('**/guardian-wingbeat*.webp', (route) => route.abort());
   await page.clock.install();
   await page.goto('/');
@@ -123,4 +116,55 @@ test('a missing wing sheet keeps the stone wing visible and the next reaction ca
   for (let i = 0; i < 5; i++) await page.mouse.click(10, 10);
   await expect(rig).toHaveAttribute('data-wing-sequence-playing', '');
   await expect(rig.locator('[data-wing-sequence]')).toBeVisible();
+});
+
+async function disableWebGL(page: Page) {
+  await page.addInitScript(() => {
+    const native = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      ...args: Parameters<typeof native>
+    ) {
+      if (String(args[0]).includes('webgl')) return null;
+      return Reflect.apply(native, this, args);
+    } as typeof native;
+  });
+}
+
+test('the articulated wing follows consecutive click reactions', async ({ page }) => {
+  await page.goto('/');
+  const rig = page.locator('[data-ready] [data-guardian]');
+  await expect(rig).toBeVisible();
+  for (let i = 0; i < 5; i++) await page.mouse.click(10, 10);
+  await expect(rig.locator('canvas')).toBeVisible();
+  await expect(rig.locator('[data-limb="wing"] img')).toHaveCSS('visibility', 'hidden');
+  await expect(rig.locator('canvas')).toBeHidden({ timeout: 4000 });
+});
+
+test('a moved folder window reopens at its saved desktop position', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phone windows follow document flow');
+  await page.goto('/');
+  const shell = page.locator('[data-window="about"]'),
+    bar = shell.locator('[data-window-bar]');
+  await bar.press('Shift+ArrowRight');
+  const position = await shell.boundingBox();
+  await page.reload();
+  await expect(page.locator('[data-enhanced]')).toBeVisible();
+  expect((await shell.boundingBox())!.x).toBeCloseTo(position!.x, 0);
+});
+
+test('motion poses lock at rest, hold a stretch, and lead the downstroke with the shoulder', () => {
+  for (const id of Object.keys(wingMotions) as WingMotion[]) {
+    for (const value of Object.values(wingPose(id, 0))) expect(value).toBe(0);
+    for (const value of Object.values(wingPose(id, 1))) expect(Math.abs(value)).toBeLessThan(1e-9);
+  }
+  expect(wingPose('awaken', 0.18)).toEqual(wingPose('awaken', 0));
+  expect(wingPose('stretch', 0.46)).toEqual(wingPose('stretch', 0.6));
+  const raised = wingPose('flap', 0.39);
+  const driving = wingPose('flap', 0.53);
+  expect(driving.shoulder).toBeLessThan(raised.shoulder);
+  expect(driving.elbow).toBeGreaterThan(raised.elbow);
+  expect(driving.spread).toBeLessThan(raised.spread);
+  expect(driving.pressure).toBeGreaterThan(0);
+  expect(wingPose('flap', 0.53, 0).pressure).toBe(0);
 });

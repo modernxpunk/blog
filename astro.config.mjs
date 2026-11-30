@@ -23,6 +23,11 @@ export default defineConfig({
       hooks: {
         // Static Astro preview accepts proxy settings but does not load dev middleware.
         'astro:config:setup': async ({ command, updateConfig, injectRoute }) => {
+          if (command === 'dev')
+            injectRoute({
+              pattern: '/dev/animation-playground',
+              entrypoint: './src/dev/animation-playground.astro',
+            });
           if (onVercel) {
             injectRoute({
               pattern: '/api/feedback/[...entry]',

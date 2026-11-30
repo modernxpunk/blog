@@ -1,22 +1,33 @@
 import sequence from '../assets/desktop/moonlit-lake/guardian-wingbeat.json';
 
+import type { WingMotion } from './wing-motion';
+
 export function guardianWing(slot: HTMLElement) {
   let sheet: HTMLImageElement | undefined;
   let loading: Promise<boolean> | undefined;
 
-  function prepare() {
-    if (loading) return loading;
+  const atlases: Partial<Record<WingMotion, { src: string; srcset: string; rows: number }>> =
+    JSON.parse(slot.dataset.atlases!);
+  let selected: WingMotion | undefined;
+  let rows = 1;
+  function prepare(id: WingMotion) {
+    const atlas = atlases[id];
+    if (!atlas) return Promise.resolve(false);
+    if (loading && selected === id) return loading;
+    selected = id;
     const image = new Image();
     sheet = image;
     image.alt = '';
     image.draggable = false;
     image.sizes = slot.dataset.sizes!;
-    image.srcset = slot.dataset.srcset!;
-    image.src = slot.dataset.wingSequence!;
+    image.srcset = atlas.srcset;
+    image.src = atlas.src;
     loading = image.decode().then(
       () => {
         // The wallpaper can be disabled (or the page left) during decoding.
         if (sheet !== image) return false;
+        rows = atlas.rows;
+        slot.style.setProperty('--sheet-height', 100 * rows + '%');
         slot.style.backgroundImage = `url("${image.currentSrc}")`;
         return true;
       },
@@ -31,7 +42,7 @@ export function guardianWing(slot: HTMLElement) {
     prepare,
     show(frame: number) {
       const x = (100 * (frame % sequence.columns)) / (sequence.columns - 1);
-      const y = (100 * Math.floor(frame / sequence.columns)) / (sequence.rows - 1);
+      const y = (100 * Math.floor(frame / sequence.columns)) / (rows - 1);
       slot.style.backgroundPosition = `${x}% ${y}%`;
     },
     release() {

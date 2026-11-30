@@ -278,7 +278,7 @@ test('the painted waterfalls remain visible while the GPU current recovers', asy
   await extension.dispose();
 });
 
-test('the guardian turns and flexes its wing around a stationary perch', async ({ page }) => {
+test('the guardian turns its head while the perch and wing mount stay fixed', async ({ page }) => {
   await page.goto('/');
   const guardian = page.locator('[data-ready] [data-guardian]');
   await expect(guardian).toBeVisible();
@@ -300,10 +300,10 @@ test('the guardian turns and flexes its wing around a stationary perch', async (
   });
   expect(poses.neutral.every((part) => part.decoded)).toBe(true);
   expect(poses.turned[0].box).toEqual(poses.neutral[0].box);
-  for (const i of [1, 2])
-    expect(
-      poses.turned[i].box.some((value, j) => Math.abs(value - poses.neutral[i].box[j]) > 1),
-    ).toBe(true);
+  expect(poses.turned[2].box).toEqual(poses.neutral[2].box);
+  expect(
+    poses.turned[1].box.some((value, j) => Math.abs(value - poses.neutral[1].box[j]) > 1),
+  ).toBe(true);
 });
 
 test('lake reflections move at rest, freeze for DOOM, and resume after minimizing', async ({

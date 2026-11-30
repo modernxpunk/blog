@@ -1,6 +1,9 @@
 import sequence from '../assets/desktop/moonlit-lake/guardian-wingbeat.json';
 import { guardianWing } from './guardian-wing';
 
+import { wingMesh } from './wing-mesh';
+import { wingMotions, wingPose, type WingMotion } from './wing-motion';
+
 const dozeAfter = 18_000;
 export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
   const sail = rig.querySelector<HTMLElement>('[data-limb="wing"] .articulation')!;
@@ -17,6 +20,29 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
   let flapFrame = 0,
     pending = 0;
   let generation = 0;
+  let mesh: ReturnType<typeof wingMesh>;
+  let triedMesh = false;
+  let idleWing = 0;
+  const responses: WingMotion[] = ['flap', 'power', 'stretch'];
+  let response = 0;
+  function getMesh() {
+    if (mesh && !mesh.available) {
+      mesh.dispose();
+      mesh = undefined;
+    }
+    if (!triedMesh && image.naturalWidth) {
+      mesh = wingMesh(rig);
+      triedMesh = true;
+    }
+    return mesh;
+  }
+  function scheduleIdle() {
+    clearTimeout(idleWing);
+    if (enabled && !rig.hasAttribute('data-sleeping'))
+      idleWing = window.setTimeout(() => {
+        if (!pending) void flap('idle');
+      }, 6800);
+  }
 
   function restEyes() {
     cancelAnimationFrame(gazeFrame);
@@ -32,6 +58,8 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
       return;
     }
     idleTimer = 0;
+    clearTimeout(idleWing);
+    if (!pending) resetWing();
     restEyes();
     rig.setAttribute('data-sleeping', '');
   }
@@ -39,7 +67,9 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
   function wake() {
     if (!enabled) return;
     lastInput = performance.now();
+    const asleep = rig.hasAttribute('data-sleeping');
     rig.removeAttribute('data-sleeping');
+    if (asleep && !pending) void flap('awaken');
     if (!idleTimer) idleTimer = window.setTimeout(checkIdle, dozeAfter);
   }
 
@@ -65,6 +95,8 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
   }
 
   function resetWing() {
+    generation++;
+    mesh?.rest();
     cancelAnimationFrame(flapFrame);
     flapFrame = 0;
     rig.removeAttribute('data-flapping');
@@ -73,27 +105,36 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
     image.style.removeProperty('transform');
   }
 
-  async function flap() {
+  async function flap(id: WingMotion = responses[response++ % responses.length]) {
+    resetWing();
+    clearTimeout(idleWing);
+    const reactive = id !== 'idle' && id !== 'awaken';
+    const skin = getMesh();
     const version = generation;
-    const hasFrames = await wing.prepare();
+    const hasFrames = !skin && (await wing.prepare(id));
     if (version !== generation) return;
     const start = performance.now();
     let last = -1;
-    rig.setAttribute('data-flapping', '');
+    rig.toggleAttribute('data-flapping', reactive);
     rig.toggleAttribute('data-wing-sequence-playing', hasFrames);
     const paint = (now: number) => {
-      const frame = Math.max(0, Math.floor(((now - start) * sequence.fps) / 1000));
-      if (frame >= sequence.recoil.length) {
+      const phase = (now - start) / (1000 * wingMotions[id].duration);
+      const count = sequence.frames[id as keyof typeof sequence.frames] ?? 1;
+      const frame = Math.max(0, Math.min(count - 1, Math.floor(phase * count)));
+      if (phase >= 1) {
         resetWing();
-        if (--pending > 0) void flap();
+        if (reactive && --pending > 0) void flap();
+        else scheduleIdle();
         return;
       }
-      if (frame !== last) {
+      if (skin) {
+        const recoil = skin.paint(id, phase, 1, 1, true);
+        if (reactive) rig.style.setProperty('--wing-force', String(recoil ?? 0));
+      } else if (frame !== last) {
         last = frame;
-        const force = sequence.recoil[frame];
+        const force = wingPose(id, phase).recoil;
         rig.style.setProperty('--wing-force', String(force));
         if (hasFrames) wing.show(frame);
-        else image.style.transform = `rotate(${-24 * force}deg) scaleX(${1 + 0.16 * force})`;
       }
       flapFrame = requestAnimationFrame(paint);
     };
@@ -109,7 +150,8 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
     (event) => {
       if (!enabled || event.button !== 0) return;
       wake();
-      if (++clicks % 5 === 1) void wing.prepare();
+      if (++clicks % 5 === 1 && !pending && !flapFrame && !getMesh())
+        void wing.prepare(responses[response % responses.length]);
       if (clicks % 5 === 0 && ++pending === 1) void flap();
     },
     listen,
@@ -120,15 +162,19 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
     enabled = next;
     if (enabled) {
       wake();
+      scheduleIdle();
       return;
     }
+    clearTimeout(idleWing);
     clearTimeout(idleTimer);
     idleTimer = pending = 0;
     rig.removeAttribute('data-sleeping');
     restEyes();
     resetWing();
-    generation++;
     wing.release();
+    mesh?.dispose();
+    mesh = undefined;
+    triedMesh = false;
   }
   signal.addEventListener('abort', () => setEnabled(false), { once: true });
   return setEnabled;

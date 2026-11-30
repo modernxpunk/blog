@@ -19,6 +19,12 @@ The development URL is normally `http://localhost:4321`. Use `pnpm astro dev sta
 On Linux, `pnpm exec playwright install --with-deps chromium` also installs the
 browser's system libraries and may require administrator access.
 
+### Guardian animation playground
+
+With `pnpm dev` running, open `/dev/animation-playground/` to compare two motions on the terrace gargoyle. Both views share a timeline. Amplitude sets joint travel. Intensity adjusts finger curl, membrane pressure, and body recoil. The desktop loads a matching baked sequence on demand when WebGL is unavailable. Step through at 60 frames per second, save named presets on this device, or export the current settings as JSON. The playground requires WebGL and is registered only on the Astro development server.
+
+Add motion curves and joint ranges in `src/desktop/wing-motion.ts`. The homepage plays idle and waking movements automatically and cycles its stronger reactions every fifth click.
+
 ## Commands
 
 | Command                             | Purpose                                                                        |

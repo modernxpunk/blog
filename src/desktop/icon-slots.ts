@@ -57,6 +57,30 @@ export function mountIconSlots(shortcuts: HTMLElement) {
 
   function readLayout(defaults: number[]) {
     try {
+      const keyed: unknown = JSON.parse(localStorage.getItem(layoutKey + '-by-id') ?? 'null');
+      if (keyed && typeof keyed === 'object' && !Array.isArray(keyed)) {
+        const claimed = new Set<number>();
+        const slots = icons.map((icon) => {
+          const value = (keyed as Record<string, unknown>)[icon.dataset.folder!];
+          if (
+            typeof value !== 'number' ||
+            !Number.isInteger(value) ||
+            value < 0 ||
+            value >= columns * rows ||
+            claimed.has(value)
+          )
+            return -1;
+          claimed.add(value);
+          return value;
+        });
+        return slots.map((slot, index) => {
+          if (slot >= 0) return slot;
+          let free = defaults[index];
+          while (claimed.has(free)) free = (free + 1) % (columns * rows);
+          claimed.add(free);
+          return free;
+        });
+      }
       const saved = readSlots(columns, rows);
       if (saved) return completeSlots(saved, defaults);
 
@@ -128,7 +152,12 @@ export function mountIconSlots(shortcuts: HTMLElement) {
     positions[index] = slot;
     place(icon, slot);
     try {
-      localStorage.setItem(layoutKey, JSON.stringify(positions));
+      localStorage.setItem(
+        layoutKey + '-by-id',
+        JSON.stringify(
+          Object.fromEntries(icons.map((item, i) => [item.dataset.folder, positions[i]])),
+        ),
+      );
     } catch {
       // The current visit can still be rearranged without storage.
     }

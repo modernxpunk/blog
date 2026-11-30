@@ -57,6 +57,24 @@ export function mountDesktop(desktop: HTMLElement) {
     let launcher: HTMLElement = shortcut;
     let x = 0;
     let y = 0;
+    const positionKey = 'modernpunk-window-position-' + id;
+    let saved = false;
+    try {
+      const value = JSON.parse(localStorage.getItem(positionKey) ?? 'null');
+      if (Array.isArray(value) && value.length === 2 && value.every(Number.isFinite)) {
+        [x, y] = value;
+        saved = true;
+      }
+    } catch {
+      /* Storage can be disabled. */
+    }
+    function savePosition() {
+      try {
+        localStorage.setItem(positionKey, JSON.stringify([x, y]));
+      } catch {
+        /* Keep this session usable. */
+      }
+    }
     let drag: { id: number; startX: number; startY: number } | undefined;
 
     motionChanges.addEventListener('change', () => {
@@ -166,6 +184,11 @@ export function mountDesktop(desktop: HTMLElement) {
     bar.hidden = false;
     window.hidden = state !== 'open';
     window.inert = state !== 'open';
+    if (saved) {
+      window.style.setProperty('--window-x', x + 'px');
+      window.style.setProperty('--window-y', y + 'px');
+      move(x, y);
+    }
     setTaskOpen(task, state !== 'closed');
     if (id !== 'doom')
       shortcut.setAttribute(
@@ -237,6 +260,7 @@ export function mountDesktop(desktop: HTMLElement) {
         move(event.clientX - drag.startX, event.clientY - drag.startY);
     });
     bar.addEventListener('lostpointercapture', () => {
+      if (drag) savePosition();
       drag = undefined;
       window.removeAttribute('data-window-dragging');
     });
@@ -250,6 +274,7 @@ export function mountDesktop(desktop: HTMLElement) {
       event.preventDefault();
       stopMotion();
       move(x + dx * step, y + dy * step);
+      savePosition();
     });
     globalThis.addEventListener('resize', () => move(x, y));
 
