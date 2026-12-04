@@ -42,7 +42,7 @@ export function guardianWing(slot: HTMLElement) {
     prepare,
     show(frame: number) {
       const x = (100 * (frame % sequence.columns)) / (sequence.columns - 1);
-      const y = (100 * Math.floor(frame / sequence.columns)) / (rows - 1);
+      const y = rows > 1 ? (100 * Math.floor(frame / sequence.columns)) / (rows - 1) : 0;
       slot.style.backgroundPosition = `${x}% ${y}%`;
     },
     release() {

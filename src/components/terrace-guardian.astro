@@ -7,7 +7,7 @@ import terrace from '../assets/desktop/moonlit-lake/balustrade.webp';
 
 const { instance = 'guardian' } = Astro.props;
 const textures = import.meta.glob<{ default: ImageMetadata }>(
-  '../assets/desktop/moonlit-lake/guardian-*.webp',
+  '../assets/desktop/moonlit-lake/guardian-{body,head,folded,wingbeat*}.webp',
   { eager: true },
 );
 const {
@@ -33,21 +33,23 @@ const atlases = Object.fromEntries(
         {
           src: image.src,
           srcset: `${small.src} ${small.attributes.width}w, ${image.src} ${image.width}w`,
-          rows: sequence.frames[id as keyof typeof sequence.frames] / sequence.columns,
+          rows: Math.ceil(sequence.frames[id] / sequence.columns),
         },
       ];
     }),
   ),
 );
-const [sx, sy, sw, sh] = sequence.rect;
 const wing = parts.find((part) => part.name === 'wing')!;
-const wingRegion = `left:${(100 * sx) / wing.rect[2]}%;top:${(100 * sy) / wing.rect[3]}%;width:${(100 * sw) / wing.rect[2]}%;height:${(100 * sh) / wing.rect[3]}%;--sheet-width:${100 * sequence.columns}%`;
+const placeOnWing = ([x, y, width, height]: number[]) =>
+  `left:${(100 * x) / wing.rect[2]}%;top:${(100 * y) / wing.rect[3]}%;width:${(100 * width) / wing.rect[2]}%;height:${(100 * height) / wing.rect[3]}%`;
+const wingRegion = placeOnWing(sequence.rect) + `;--sheet-width:${100 * sequence.columns}%`;
 const limbs = await Promise.all(
   parts.map(async ({ name, rect: [left, top, w, h], pivot }) => {
-    const image = textures[`../assets/desktop/moonlit-lake/guardian-${name}.webp`].default;
+    const asset = name === 'wing' ? 'folded' : name;
+    const image = textures[`../assets/desktop/moonlit-lake/guardian-${asset}.webp`].default;
     const small = await getImage({
       src: image,
-      width: Math.round(w / 2),
+      width: Math.round(image.width / 2),
       format: 'webp',
       quality: 91,
     });
@@ -55,8 +57,8 @@ const limbs = await Promise.all(
     return {
       name,
       image,
-      srcset: `${small.src} ${small.attributes.width}w, ${image.src} ${w}w`,
-      sizes: `max(${(12 * w) / size}vw, ${(22 * w) / size}vh)`,
+      srcset: `${small.src} ${small.attributes.width}w, ${image.src} ${image.width}w`,
+      sizes: `max(${(12 * (name === 'wing' ? sequence.folded[2] : w)) / size}vw, ${(22 * (name === 'wing' ? sequence.folded[2] : w)) / size}vh)`,
       style: `aspect-ratio:${w}/${h};left:${(100 * left) / size}%;top:${(100 * top) / size}%;width:${(100 * w) / size}%;${joint ? `transform-origin:${100 * joint[0]}% ${100 * joint[1]}%` : ''}`,
     };
   }),
@@ -77,6 +79,7 @@ const limbs = await Promise.all(
           sizes={sizes}
           width={image.width}
           height={image.height}
+          style={name === 'wing' ? placeOnWing(sequence.folded) : undefined}
           alt=""
           draggable="false"
         />
@@ -85,7 +88,7 @@ const limbs = await Promise.all(
             class="wing-sequence"
             data-wing-sequence
             data-atlases={JSON.stringify(atlases)}
-            data-sizes={`max(${(12 * sw * sequence.columns) / size}vw, ${(22 * sw * sequence.columns) / size}vh)`}
+            data-sizes={`max(${(12 * sequence.rect[2] * sequence.columns) / size}vw, ${(22 * sequence.rect[2] * sequence.columns) / size}vh)`}
             style={wingRegion}
           />
         )}
@@ -164,9 +167,6 @@ const limbs = await Promise.all(
   .eye {
     display: block;
   }
-  [data-limb='body'] {
-    transform-origin: 49% 99%;
-  }
   .articulation {
     transition: transform 0.48s ease-out;
   }
@@ -189,9 +189,6 @@ const limbs = await Promise.all(
     transform: translate(-1%, 3%) rotate(-19deg);
     transition: transform 2.6s cubic-bezier(0.35, 0, 0.27, 1);
   }
-  [data-sleeping] [data-limb='body'] .articulation {
-    transform: scale(1.012, 0.976);
-  }
   [data-sleeping] .articulation {
     transition-duration: 2.6s;
   }
@@ -202,13 +199,6 @@ const limbs = await Promise.all(
   [data-sleeping] .eyelid {
     transform: translateY(2px);
     transition: transform 1.6s 0.18s ease-in-out;
-  }
-  /* A small counterweight through the chest and neck keeps the talons on the stone. */
-  [data-flapping] [data-limb='body'] .articulation {
-    scale: calc(1 + 0.014 * var(--wing-force, 0)) calc(1 - 0.024 * var(--wing-force, 0));
-  }
-  [data-flapping] [data-limb='head'] .articulation {
-    translate: calc(-1.5% * var(--wing-force, 0)) calc(3.5% * var(--wing-force, 0));
   }
   .wing-sequence {
     position: absolute;
@@ -222,44 +212,12 @@ const limbs = await Promise.all(
   [data-wing-sequence-playing] [data-limb='wing'] .articulation > img {
     visibility: hidden;
   }
-  /* Both axes of the breathing/weight shift meet the planted claws at the baseline. */
-  :global([data-ready]) .guardian {
-    animation:
-      guardian-breath 6.7s ease-in-out -1.8s infinite,
-      guardian-lean 47s ease-in-out -13s infinite;
-  }
   :global([data-ready]) [data-limb='head'] {
     animation: guardian-watch 33s ease-in-out -3.8s infinite;
   }
-  :global([data-paused]) .guardian,
   :global([data-paused]) .guardian [data-limb],
   :global([data-ready]) [data-sleeping] [data-limb] {
     animation-play-state: paused;
-  }
-  @keyframes guardian-breath {
-    0%,
-    82%,
-    100% {
-      scale: 1 1;
-    }
-    40% {
-      scale: 1 1.009;
-    }
-    53% {
-      scale: 1 1.008;
-    }
-  }
-  @keyframes guardian-lean {
-    0%,
-    42%,
-    77%,
-    100% {
-      transform: skewX(0);
-    }
-    51%,
-    64% {
-      transform: skewX(-1.35deg);
-    }
   }
   @keyframes guardian-watch {
     0%,

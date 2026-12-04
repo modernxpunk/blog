@@ -1,10 +1,11 @@
 {
-  "rect": [-122, -340, 2112, 1650],
+  "rect": [-484, -303, 1479, 1282],
+  "folded": [-89, 71, 675, 906],
   "columns": 8,
   "frames": {
     "idle": 64,
-    "flap": 32,
-    "power": 32,
+    "flap": 48,
+    "power": 64,
     "stretch": 64,
     "awaken": 64
   }

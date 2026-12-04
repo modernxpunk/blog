@@ -21,9 +21,11 @@ browser's system libraries and may require administrator access.
 
 ### Guardian animation playground
 
-With `pnpm dev` running, open `/dev/animation-playground/` to compare two motions on the terrace gargoyle. Both views share a timeline. Amplitude sets joint travel. Intensity adjusts finger curl, membrane pressure, and body recoil. The desktop loads a matching baked sequence on demand when WebGL is unavailable. Step through at 60 frames per second, save named presets on this device, or export the current settings as JSON. The playground requires WebGL and is registered only on the Astro development server.
+With `pnpm dev` running, open `/dev/animation-playground/` to compare two motions on the terrace griffin. Scrub the shared timeline, step through individual poses, or save and export a preset. Amplitude sets joint travel. Intensity controls how the carved feathers pitch under load. The far wing follows the near wing with a slight delay.
 
-Add motion curves and joint ranges in `src/desktop/wing-motion.ts`. The homepage plays idle and waking movements automatically and cycles its stronger reactions every fifth click.
+Edit the named motion cues in `src/dev/wing-clips.ts` and playback speed, idle delay, sampling rate, and variant durations in `src/desktop/wing-motion.ts`. Run `node scripts/render-guardian-wingbeat.mts <dev-server-url>` to bake the five transparent sequences, then `node scripts/compose-wallpaper.mjs` to update the still wallpapers. The development playground renders the articulated wings with Three.js. The homepage loads the selected sprite sheet on demand.
+
+On the homepage, every fifth click cycles through the flap, power, and stretch reactions. The idle and waking movements play automatically.
 
 ## Commands
 

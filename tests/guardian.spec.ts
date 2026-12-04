@@ -1,6 +1,11 @@
+import sequence from '../src/assets/desktop/moonlit-lake/guardian-wingbeat.json' with { type: 'json' };
 import { expect, test, type Page } from '@playwright/test';
 
-import { wingPose, wingMotions, type WingMotion } from '../src/desktop/wing-motion';
+import { Mesh, Texture, Vector3 } from 'three';
+import { articulatedWing } from '../src/dev/wing-rig';
+import { wingMotions, wingPlayback, type WingMotion } from '../src/desktop/wing-motion';
+
+const durationMs = (id: WingMotion) => (1000 * wingMotions[id].duration) / wingPlayback.speed;
 
 test('the carved eye follows the pointer, closes at rest, and opens on keyboard input', async ({
   page,
@@ -62,11 +67,12 @@ test('every fifth click plays a full wing response, including a second group dur
   await expect(sheet).toBeVisible();
   await expect(folded).toHaveCSS('visibility', 'hidden');
   for (let i = 0; i < 5; i++) await click();
-  await page.clock.runFor(1300);
-  expect(await poses.evaluate((s) => s.size)).toBe(32);
+  await page.clock.runFor(durationMs('flap') - 8);
+  expect(await poses.evaluate((s) => s.size)).toBe(sequence.frames.flap);
+  await page.clock.runFor(80);
   await expect(rig).toHaveAttribute('data-flapping', '');
   await expect(sheet).toHaveCSS('background-image', /guardian-wingbeat-power/);
-  await page.clock.fastForward(1800);
+  await page.clock.fastForward(durationMs('power') + 100);
   await expect(rig).not.toHaveAttribute('data-flapping', '');
   await expect(folded).toBeVisible();
   await expect(sheet).toBeHidden();
@@ -111,7 +117,7 @@ test('a missing wing sheet keeps the stone wing visible and the next reaction ca
   await expect(rig).toHaveAttribute('data-flapping', '');
   await expect(folded).toBeVisible();
   await expect(rig).not.toHaveAttribute('data-wing-sequence-playing', '');
-  await page.clock.fastForward(1400);
+  await page.clock.fastForward(durationMs('flap') + 100);
   await page.unroute('**/guardian-wingbeat*.webp');
   for (let i = 0; i < 5; i++) await page.mouse.click(10, 10);
   await expect(rig).toHaveAttribute('data-wing-sequence-playing', '');
@@ -131,14 +137,34 @@ async function disableWebGL(page: Page) {
   });
 }
 
-test('the articulated wing follows consecutive click reactions', async ({ page }) => {
+test('the flap keeps the body and shoulder registration stationary throughout the stroke', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
   await page.goto('/');
   const rig = page.locator('[data-ready] [data-guardian]');
   await expect(rig).toBeVisible();
+  await page.clock.pauseAt('2026-01-01T12:01:00Z');
+  // Measure in terrace coordinates so camera pan cannot conceal recoil in the rig.
+  const silhouette = () =>
+    rig.evaluate((el) => {
+      const terrace = el.parentElement!.getBoundingClientRect();
+      return ['[data-limb="body"] img', '[data-limb="wing"]'].flatMap((selector) => {
+        const r = el.querySelector(selector)!.getBoundingClientRect();
+        return [r.left - terrace.left, r.top - terrace.top, r.width, r.height];
+      });
+    });
+  const neutral = await silhouette();
   for (let i = 0; i < 5; i++) await page.mouse.click(10, 10);
-  await expect(rig.locator('canvas')).toBeVisible();
+  await expect(rig.locator('[data-wing-sequence]')).toBeVisible();
   await expect(rig.locator('[data-limb="wing"] img')).toHaveCSS('visibility', 'hidden');
-  await expect(rig.locator('canvas')).toBeHidden({ timeout: 4000 });
+  for (let i = 0; i < 5; i++) {
+    await page.clock.runFor(durationMs('flap') / 6);
+    const frame = await silhouette();
+    frame.forEach((value, j) => expect(value).toBeCloseTo(neutral[j], 1));
+  }
+  await page.clock.runFor(durationMs('flap') / 6 + 100);
+  await expect(rig.locator('[data-wing-sequence]')).toBeHidden();
 });
 
 test('a moved folder window reopens at its saved desktop position', async ({ page, isMobile }) => {
@@ -153,18 +179,45 @@ test('a moved folder window reopens at its saved desktop position', async ({ pag
   expect((await shell.boundingBox())!.x).toBeCloseTo(position!.x, 0);
 });
 
-test('motion poses lock at rest, hold a stretch, and lead the downstroke with the shoulder', () => {
+test('paired skeletons keep their sockets and bone lengths while spreading and folding', () => {
+  const texture = new Texture();
+  const pair = [articulatedWing(texture, false), articulatedWing(texture, true)];
+  const measure = () =>
+    pair.map(({ mount }) => {
+      const chain = ['shoulder', 'elbow', 'wrist', 'primary6'].map((name) =>
+        mount.getObjectByName(name)!,
+      );
+      const feather = chain.at(-1)!.getObjectByName('flight-feather') as Mesh;
+      const vertices = feather.geometry.getAttribute('position');
+      const tip = new Vector3().fromBufferAttribute(vertices, vertices.count - 1);
+      return [
+        ...chain.map((joint) => joint.getWorldPosition(new Vector3())),
+        feather.localToWorld(tip),
+      ];
+    });
+  for (const wing of pair) wing.paint('flap', 0, 1, 1);
+  const rest = measure();
+  expect(rest[0][0].distanceTo(rest[1][0])).toBeGreaterThan(40);
   for (const id of Object.keys(wingMotions) as WingMotion[]) {
-    for (const value of Object.values(wingPose(id, 0))) expect(value).toBe(0);
-    for (const value of Object.values(wingPose(id, 1))) expect(Math.abs(value)).toBeLessThan(1e-9);
+    for (const time of [0, 0.2, 0.4, 0.55, 0.75, 1, 0]) {
+      for (const wing of pair) wing.paint(id, time, 1, 1);
+      for (const [side, pose] of measure().entries()) {
+        expect(pose[0].distanceTo(rest[side][0])).toBeCloseTo(0, 5);
+        for (let i = 1; i < pose.length; i++) {
+          expect(pose[i].distanceTo(pose[i - 1])).toBeCloseTo(
+            rest[side][i].distanceTo(rest[side][i - 1]),
+            4,
+          );
+          if (time === 0 || time === 1) expect(pose[i].distanceTo(rest[side][i])).toBeCloseTo(0, 3);
+        }
+      }
+      if (id === 'flap' && time === 0.55) {
+        // Front and rear hand silhouettes separate horizontally at the crest.
+        const [near, far] = measure();
+        expect(near.at(-1)!.x - far.at(-1)!.x).toBeGreaterThan(100);
+      }
+    }
   }
-  expect(wingPose('awaken', 0.18)).toEqual(wingPose('awaken', 0));
-  expect(wingPose('stretch', 0.46)).toEqual(wingPose('stretch', 0.6));
-  const raised = wingPose('flap', 0.39);
-  const driving = wingPose('flap', 0.53);
-  expect(driving.shoulder).toBeLessThan(raised.shoulder);
-  expect(driving.elbow).toBeGreaterThan(raised.elbow);
-  expect(driving.spread).toBeLessThan(raised.spread);
-  expect(driving.pressure).toBeGreaterThan(0);
-  expect(wingPose('flap', 0.53, 0).pressure).toBe(0);
+  pair.forEach((w) => w.dispose());
+  texture.dispose();
 });

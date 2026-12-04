@@ -395,6 +395,46 @@ test('desktop shortcut artwork forms a reachable arc above the taskbar', async (
   await expect(page.locator('[data-black-hole]')).toHaveCount(0);
 });
 
+test('resizing a window adds carved repeats around fixed corners and a centered sill jewel', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const shell = page.locator('[data-window="about"]');
+  await expect(shell).toBeVisible();
+  const samples = await shell.evaluate((window) => {
+    const frame = window.querySelector<HTMLElement>('.window-carving')!;
+    const sill = frame.querySelector<HTMLElement>('.window-sill')!;
+    return [
+      [240, 250],
+      [530, 390],
+      [830, 630],
+    ].map(([width, height]) => {
+      Object.assign(window.style, { width: width + 'px', height: height + 'px', maxWidth: 'none' });
+      const corner = sill.querySelector('img')!.getBoundingClientRect();
+      const jewel = sill.querySelector('.sill-keystone')!.getBoundingClientRect();
+      const box = sill.getBoundingClientRect();
+      const shaft = getComputedStyle(frame, '::before');
+      const band = getComputedStyle(sill, '::before');
+      return {
+        centerError: Math.abs(jewel.x + jewel.width / 2 - box.x - box.width / 2),
+        corner: [corner.width, corner.height],
+        shaft: parseFloat(shaft.height),
+        run: parseFloat(band.width),
+        tile: [shaft.width, shaft.backgroundSize, band.height, band.backgroundSize],
+        repeats: [shaft.backgroundRepeat, band.backgroundRepeat],
+      };
+    });
+  });
+  for (const sample of samples) {
+    expect(sample.centerError).toBeLessThan(0.1);
+    expect(sample.corner).toEqual(samples[0].corner);
+    expect(sample.tile).toEqual(samples[0].tile);
+    expect(sample.repeats).toEqual(['repeat-y', 'repeat-x']);
+  }
+  expect(samples[2].shaft - samples[0].shaft).toBeCloseTo(380, 0);
+  expect(samples[2].run).toBeGreaterThan(samples[1].run);
+});
+
 test('desktop windows minimize, restore, close, and reopen', async ({ page, isMobile }) => {
   await page.goto('/');
   const heading = page.getByRole('heading', { name: 'ModernPunk', exact: true });

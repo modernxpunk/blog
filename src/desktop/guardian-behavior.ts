@@ -1,13 +1,11 @@
 import sequence from '../assets/desktop/moonlit-lake/guardian-wingbeat.json';
 import { guardianWing } from './guardian-wing';
 
-import { wingMesh } from './wing-mesh';
-import { wingMotions, wingPose, type WingMotion } from './wing-motion';
+import { wingMotions, wingPlayback, type WingMotion } from './wing-motion';
 
 const dozeAfter = 18_000;
 export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
   const sail = rig.querySelector<HTMLElement>('[data-limb="wing"] .articulation')!;
-  const image = sail.querySelector('img')!;
   const wing = guardianWing(sail.querySelector<HTMLElement>('[data-wing-sequence]')!);
   const listen = { passive: true, capture: true, signal };
   let enabled = false;
@@ -20,28 +18,16 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
   let flapFrame = 0,
     pending = 0;
   let generation = 0;
-  let mesh: ReturnType<typeof wingMesh>;
-  let triedMesh = false;
+  let visibleFrame = 0;
   let idleWing = 0;
   const responses: WingMotion[] = ['flap', 'power', 'stretch'];
   let response = 0;
-  function getMesh() {
-    if (mesh && !mesh.available) {
-      mesh.dispose();
-      mesh = undefined;
-    }
-    if (!triedMesh && image.naturalWidth) {
-      mesh = wingMesh(rig);
-      triedMesh = true;
-    }
-    return mesh;
-  }
   function scheduleIdle() {
     clearTimeout(idleWing);
     if (enabled && !rig.hasAttribute('data-sleeping'))
       idleWing = window.setTimeout(() => {
         if (!pending) void flap('idle');
-      }, 6800);
+      }, wingPlayback.idleDelayMs);
   }
 
   function restEyes() {
@@ -59,7 +45,7 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
     }
     idleTimer = 0;
     clearTimeout(idleWing);
-    if (!pending) resetWing();
+
     restEyes();
     rig.setAttribute('data-sleeping', '');
   }
@@ -96,49 +82,46 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
 
   function resetWing() {
     generation++;
-    mesh?.rest();
     cancelAnimationFrame(flapFrame);
-    flapFrame = 0;
+    flapFrame = visibleFrame = 0;
     rig.removeAttribute('data-flapping');
     rig.removeAttribute('data-wing-sequence-playing');
-    rig.style.removeProperty('--wing-force');
-    image.style.removeProperty('transform');
   }
 
   async function flap(id: WingMotion = responses[response++ % responses.length]) {
     resetWing();
     clearTimeout(idleWing);
     const reactive = id !== 'idle' && id !== 'awaken';
-    const skin = getMesh();
     const version = generation;
-    const hasFrames = !skin && (await wing.prepare(id));
+    const hasFrames = await wing.prepare(id);
     if (version !== generation) return;
-    const start = performance.now();
-    let last = -1;
+    let previous = performance.now(),
+      elapsed = 0;
+    const duration = (wingMotions[id].duration * 1000) / wingPlayback.speed;
+    const count = sequence.frames[id];
     rig.toggleAttribute('data-flapping', reactive);
     rig.toggleAttribute('data-wing-sequence-playing', hasFrames);
     const paint = (now: number) => {
-      const phase = (now - start) / (1000 * wingMotions[id].duration);
-      const count = sequence.frames[id as keyof typeof sequence.frames] ?? 1;
+      // Finish a visible idle gesture before taking a queued click reaction.
+      const returnToRestRate = 3;
+      elapsed += (now - previous) * (!reactive && pending ? returnToRestRate : 1);
+      previous = now;
+      const phase = elapsed / duration;
       const frame = Math.max(0, Math.min(count - 1, Math.floor(phase * count)));
       if (phase >= 1) {
         resetWing();
-        if (reactive && --pending > 0) void flap();
+        if (reactive) pending--;
+        if (pending) void flap();
         else scheduleIdle();
         return;
       }
-      if (skin) {
-        const recoil = skin.paint(id, phase, 1, 1, true);
-        if (reactive) rig.style.setProperty('--wing-force', String(recoil ?? 0));
-      } else if (frame !== last) {
-        last = frame;
-        const force = wingPose(id, phase).recoil;
-        rig.style.setProperty('--wing-force', String(force));
+      if (frame !== visibleFrame || phase === 0) {
+        visibleFrame = frame;
         if (hasFrames) wing.show(frame);
       }
       flapFrame = requestAnimationFrame(paint);
     };
-    paint(start);
+    paint(previous);
   }
 
   document.addEventListener('pointermove', look, listen);
@@ -150,9 +133,9 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
     (event) => {
       if (!enabled || event.button !== 0) return;
       wake();
-      if (++clicks % 5 === 1 && !pending && !flapFrame && !getMesh())
+      if (++clicks % 5 === 1 && !pending && !flapFrame)
         void wing.prepare(responses[response % responses.length]);
-      if (clicks % 5 === 0 && ++pending === 1) void flap();
+      if (clicks % 5 === 0 && ++pending === 1 && !visibleFrame) void flap();
     },
     listen,
   );
@@ -172,9 +155,6 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
     restEyes();
     resetWing();
     wing.release();
-    mesh?.dispose();
-    mesh = undefined;
-    triedMesh = false;
   }
   signal.addEventListener('abort', () => setEnabled(false), { once: true });
   return setEnabled;

@@ -1,5 +1,5 @@
 ---
-import frame from '@/assets/desktop/cathedral-window-frame.webp';
+import sillCorner from '@/assets/desktop/window-sill-corner.webp';
 import crest from '@/assets/desktop/window-arch-crest.webp';
 import leftCorner from '@/assets/desktop/window-arch-left.webp';
 import rightCorner from '@/assets/desktop/window-arch-right.webp';
@@ -19,8 +19,14 @@ const { id, name, open = true } = Astro.props;
   data-window-state={open ? 'open' : 'closed'}
   aria-label={name}
   hidden={!open}
-  style={`--window-frame: url(${frame.src})`}
 >
+  <div class="window-carving" aria-hidden="true">
+    <div class="window-sill">
+      <img src={sillCorner.src} alt="" />
+      <span class="sill-keystone"></span>
+      <img src={sillCorner.src} alt="" />
+    </div>
+  </div>
   <div class="window-crown" aria-hidden="true">
     <div class="crown-tracery">
       <img src={leftCorner.src} alt="" />
@@ -76,7 +82,7 @@ const { id, name, open = true } = Astro.props;
     color-scheme: dark;
   }
 
-  .window::before,
+  .window-carving,
   .window-crown {
     position: absolute;
     z-index: 1;
@@ -84,14 +90,72 @@ const { id, name, open = true } = Astro.props;
     filter: var(--frame-finish);
   }
 
-  .window::before {
+  .window-carving {
+    /* Sprite measurements share one scale. The shaft center at 95 art pixels
+       registers with the crown at 0.77 rail widths. */
+    --unit: calc(var(--rail) / 124);
+    --foot-width: calc(309 * var(--unit));
+    --foot-height: calc(250 * var(--unit));
+    --band-height: calc(138 * var(--unit));
+    /* At narrow widths the keystone's side tracery crops evenly around the ruby. */
+    --keystone-width: clamp(0px, 100% - 2 * var(--foot-width), 570 * var(--unit));
     inset: var(--crest) 0 0;
-    border-style: solid;
-    border-color: transparent;
-    border-width: 0 calc(var(--rail) * 2) var(--sill);
-    border-image: var(--window-frame) 224 262 188 262 stretch;
-    mask-image: linear-gradient(transparent, #000 0.4rem);
+  }
+
+  .window-carving::before,
+  .window-carving::after {
     content: '';
+    position: absolute;
+    inset-block: 0 var(--foot-height);
+    left: 0;
+    width: calc(164 * var(--unit));
+    background: url('../assets/desktop/window-shaft-repeat.webp') left bottom / 100% auto repeat-y;
+  }
+
+  .window-carving::after {
+    left: auto;
+    right: 0;
+    transform: scaleX(-1);
+  }
+
+  .window-sill {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--foot-height);
+    display: grid;
+    grid-template: 100% / var(--foot-width) 1fr var(--keystone-width) 1fr var(--foot-width);
+    align-items: end;
+  }
+
+  .window-sill img {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: auto;
+  }
+
+  .window-sill img:last-child {
+    grid-column: 5;
+    transform: scaleX(-1);
+  }
+
+  .window-sill::before,
+  .window-sill::after {
+    content: '';
+    grid-area: 1 / 2;
+    height: var(--band-height);
+    background: url('../assets/desktop/window-sill-repeat.webp') right bottom / auto 100% repeat-x;
+  }
+
+  .window-sill::after {
+    grid-column: 4;
+    transform: scaleX(-1);
+  }
+
+  .sill-keystone {
+    grid-area: 1 / 3;
+    height: var(--band-height);
+    background: url('../assets/desktop/window-sill-keystone.webp') center bottom / auto 100%
+      no-repeat;
   }
 
   .window-crown {
@@ -152,7 +216,6 @@ const { id, name, open = true } = Astro.props;
   .window[data-genie] {
     background: transparent;
   }
-  .window[data-genie]::before,
   .window[data-genie] > :not(canvas) {
     opacity: 0;
   }

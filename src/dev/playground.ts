@@ -1,4 +1,4 @@
-import { wingMesh } from '../desktop/wing-mesh';
+import { wingMesh } from './wing-mesh';
 import { wingMotions, type WingMotion } from '../desktop/wing-motion';
 
 const form = document.querySelector('form')!;
@@ -46,7 +46,7 @@ async function init() {
       }),
     ),
   );
-  const meshes = rigs.map(wingMesh);
+  const meshes = await Promise.all(rigs.map(wingMesh));
   if (meshes.some((m) => !m)) {
     status.textContent = 'WebGL is unavailable. Enable graphics acceleration to inspect the rig.';
     for (const el of form.elements) (el as HTMLInputElement).disabled = true;
@@ -80,18 +80,10 @@ async function init() {
   const intensity = input('intensity'),
     amplitude = input('amplitude');
   const frames = () => Math.round(duration.valueAsNumber * 60);
-  for (const rig of rigs) rig.setAttribute('data-flapping', '');
   function paint() {
     meshes.forEach((mesh, i) => {
       const id = choices[i].value as WingMotion;
-      const recoil = mesh!.paint(
-        id,
-        phase,
-        intensity.valueAsNumber,
-        amplitude.valueAsNumber,
-        Boolean(request),
-      );
-      rigs[i].style.setProperty('--wing-force', String(recoil ?? 0));
+      mesh!.paint(id, phase, intensity.valueAsNumber, amplitude.valueAsNumber, Boolean(request));
     });
     const number = String(Math.round(phase * frames()));
     if (timeline.value !== number) timeline.value = number;
@@ -207,6 +199,10 @@ async function init() {
   };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
+  });
+  window.addEventListener('pagehide', (event) => {
+    stop();
+    if (!event.persisted) meshes.forEach((mesh) => mesh?.dispose());
   });
   controls();
   paint();

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import scene from '../src/assets/desktop/moonlit-lake/registration.json' with { type: 'json' };
 
+import wingSequence from '../src/assets/desktop/moonlit-lake/guardian-wingbeat.json' with { type: 'json' };
 const directory = new URL('../src/assets/desktop/moonlit-lake/', import.meta.url);
 /** @param {string} name */
 const file = (name) => fileURLToPath(new URL(name + '.webp', directory));
@@ -89,13 +90,15 @@ async function poster(framing, outWidth, outHeight, name) {
     for (const {
       name,
       rect: [left, top, width],
-    } of scene.guardian.parts)
+    } of scene.guardian.parts) {
+      const [dx, dy, w] = name === 'wing' ? wingSequence.folded : [0, 0, width];
       await place(
-        'guardian-' + name,
-        x + (gx + left * unit) * scale,
-        y + (gy + top * unit) * scale,
-        width * unit * scale,
+        'guardian-' + (name === 'wing' ? 'folded' : name),
+        x + (gx + (left + dx) * unit) * scale,
+        y + (gy + (top + dy) * unit) * scale,
+        w * unit * scale,
       );
+    }
   }
   await sharp({
     create: { width: outWidth, height: outHeight, channels: 3, background: '#120f20' },
