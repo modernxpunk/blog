@@ -20,20 +20,25 @@ const atlases = Object.fromEntries(
     Object.keys(wingMotions).map(async (key) => {
       const id = key as WingMotion;
       const name = id === 'flap' ? 'guardian-wingbeat' : 'guardian-wingbeat-' + id;
-      const image = textures[`../assets/desktop/moonlit-lake/${name}.webp`]?.default;
-      if (!image) return [id, null];
+      const image = textures[`../assets/desktop/moonlit-lake/${name}.webp`].default;
+      const rows = Math.ceil(sequence.frames[id] / sequence.columns);
+      const compactCell = 224;
       const small = await getImage({
         src: image,
-        width: image.width / 2,
+        width: compactCell * sequence.columns,
+        height:
+          rows *
+          Math.round((image.height / rows) * ((compactCell * sequence.columns) / image.width)),
         format: 'webp',
-        quality: 90,
+        quality: 80,
       });
       return [
         id,
         {
           src: image.src,
-          srcset: `${small.src} ${small.attributes.width}w, ${image.src} ${image.width}w`,
-          rows: Math.ceil(sequence.frames[id] / sequence.columns),
+          compact: small.src,
+          compactCell,
+          rows,
         },
       ];
     }),
@@ -88,7 +93,6 @@ const limbs = await Promise.all(
             class="wing-sequence"
             data-wing-sequence
             data-atlases={JSON.stringify(atlases)}
-            data-sizes={`max(${(12 * sequence.rect[2] * sequence.columns) / size}vw, ${(22 * sequence.rect[2] * sequence.columns) / size}vh)`}
             style={wingRegion}
           />
         )}

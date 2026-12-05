@@ -4,20 +4,22 @@ import Layout from '@/layouts/main.astro';
 import Bookmark from './reader/bookmark.astro';
 import Preview from './reader/recipe-preview.astro';
 import Mark from './reader/mark.astro';
+import { SITE_NAME } from '@/consts';
 import '@/reader/reader.css';
 interface Props {
   collection: 'blog' | 'recipes';
   title: string;
+  searchTitle: string;
   description: string;
 }
-const { collection, title, description } = Astro.props;
+const { collection, title, searchTitle, description } = Astro.props;
 const posts = (await getCollection(collection)).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
 ---
 
-<Layout title={`${title} · ModernPunk`} description={description}>
+<Layout title={`${searchTitle} · ${SITE_NAME}`} description={description} pageType="CollectionPage">
   <main class="container archive" data-reading-list>
     <header>
       <h1>{title}</h1>

@@ -5,6 +5,7 @@ import ReadingRail from '@/components/reader/reading-rail.astro';
 import Afterword from '@/components/reader/afterword.astro';
 import '@/reader/reader.css';
 import Layout from '@/layouts/main.astro';
+import { SITE_NAME } from '@/consts';
 
 export async function getStaticPaths() {
   return (await getCollection('recipes')).map((recipe) => ({
@@ -16,21 +17,41 @@ export async function getStaticPaths() {
 type Props = CollectionEntry<'recipes'>;
 const recipe = Astro.props;
 const hasPlayground = recipe.id === 'the-genie-effect';
-const { title, description, pubDate } = recipe.data;
+const { title, searchTitle, description, pubDate, updatedDate, heroImage, heroImageAlt } =
+  recipe.data;
 const { Content, headings } = await render(recipe);
 const sections = headings.filter((h) => h.depth === 2);
 if (recipe.data.preview === 'genie')
-  sections.unshift({ depth: 2, slug: 'playground', text: 'Playground' });
+  sections.splice(1, 0, { depth: 2, slug: 'playground', text: 'Playground' });
+const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
 ---
 
-<Layout title={title} description={description} article={{ pubDate }}>
+<Layout
+  title={`${searchTitle ?? title} · ${SITE_NAME}`}
+  description={description}
+  image={heroImage}
+  imageAlt={heroImageAlt}
+  article={{ headline: title, section: 'Recipes', pubDate, updatedDate }}
+>
   <main class:list={['recipe', { 'with-playground': hasPlayground }]}>
     <article>
       <header>
         <a href="/recipes/">← Recipes</a>
-        <time datetime={pubDate.toISOString()}>
-          {pubDate.toLocaleDateString('en', { dateStyle: 'long', timeZone: 'UTC' })}
-        </time>
+        <p class="recipe-byline">
+          By{' '}
+          <a href="/#about" rel="author">
+            {SITE_NAME}
+          </a>
+          {' · '}
+          <time datetime={pubDate.toISOString()}>{dateFormat.format(pubDate)}</time>
+          {updatedDate && (
+            <>
+              {' '}
+              · Updated{' '}
+              <time datetime={updatedDate.toISOString()}>{dateFormat.format(updatedDate)}</time>
+            </>
+          )}
+        </p>
         <h1>{title}</h1>
         <p>{description}</p>
         <ReaderTools {title} />
@@ -57,10 +78,10 @@ if (recipe.data.preview === 'genie')
     color: var(--primary);
     text-decoration: underline;
   }
-  header time {
-    float: right;
+  header .recipe-byline {
     color: var(--muted);
     font-size: 0.86rem;
+    margin-top: 0.5rem;
   }
   h1 {
     margin: 1.15rem 0 0.6rem;

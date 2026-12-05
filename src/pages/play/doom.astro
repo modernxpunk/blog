@@ -6,11 +6,13 @@ import socialImage from '@/assets/doom/infernal-basin-social.jpg';
 
 <Layout
   desktop
-  title="Play DOOM · ModernPunk"
-  description="Play the DOOM-inspired Relay Station 04 mission in your browser."
+  title="Play Relay Station 04, a DOOM-Inspired Game · ModernPunk"
+  description="Play Relay Station 04, a free DOOM-inspired browser game. Explore the station, fight through its corridors, and find the exit."
   image={socialImage}
+  imageAlt="Pixel art of black cliffs and a ruined fortress above a river of lava."
 >
   <main aria-label="DOOM game">
+    <h1 class="sr-only">Relay Station 04</h1>
     <DoomGame windowed />
     <noscript>
       <p>Enable JavaScript to play DOOM.</p>

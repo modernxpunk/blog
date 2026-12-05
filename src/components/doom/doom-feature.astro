@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import basin from '@/assets/doom/infernal-basin.webp';
+import { SITE_NAME } from '@/consts';
 
 interface Props {
   title: string;
@@ -31,6 +32,11 @@ const chapters = [
         Field Notes <span aria-hidden="true">/</span> Graphics
       </span>
       <span>
+        By{' '}
+        <a href="/#about" rel="author">
+          {SITE_NAME}
+        </a>
+        {' · '}
         <time datetime={pubDate.toISOString()}>{date.format(pubDate)}</time>
         {updatedDate && (
           <>

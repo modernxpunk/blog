@@ -14,11 +14,15 @@ contributed MDX before building because it can execute code.
    `src/pages/blog/[...slug].astro` builds one page per blog ID. Recipes use the matching route under `src/pages/recipes/`. Links to
    pages use a trailing slash.
 3. `src/layouts/main.astro` provides the shared page layout.
-   `src/components/base-head.astro` renders canonical URLs, social metadata, and
-   `BlogPosting` structured data. Article dates in the metadata match the page.
+   `src/components/base-head.astro` renders canonical URLs, social previews, and a JSON-LD graph.
+   Blog posts and code recipes share `BlogPosting` markup with the visible byline, dates,
+   and archive breadcrumbs. Keep the lead paragraph useful as a standalone answer and
+   write a unique description for each entry. For a social preview, set `heroImage` and
+   `heroImageAlt`. Set `updatedDate` only when the published content changes materially.
 
 The `site` setting in `astro.config.mjs` uses the build-time `SITE_URL`, then Vercel’s project production domain, with `https://modernpunk.dev` as the local default. It supplies the public origin for metadata,
-RSS, and the sitemap. The build generates `robots.txt` with the sitemap URL.
+RSS, and the sitemap. The build generates `robots.txt` with the sitemap URL. Public pages
+are open to search crawlers, including OAI-SearchBot. The feedback API is excluded from crawling.
 
 The DOOM feature is an MDX post with a dedicated editorial layout. Its labs and
 game share the native TypeScript geometry and Canvas renderer in `src/doom/`.

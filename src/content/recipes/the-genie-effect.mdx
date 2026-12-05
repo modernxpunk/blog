@@ -1,13 +1,21 @@
 ---
 title: The Genie Effect
-description: Pull a window into its dock, one row at a time. Scrub the fold, change its shape, then try it on a draft and an art print.
+searchTitle: How to Build the Genie Effect in JavaScript
+description: Build the macOS-style Genie Effect in JavaScript. Warp a window into a dock icon with staggered easing, then try it in an interactive playground.
 preview: genie
 pubDate: '2026-11-20'
+updatedDate: '2026-12-05'
+heroImage: ../../assets/genie-effect-social.jpg
+heroImageAlt: A gold rose and teal grid bending from a window toward a dock icon.
 ---
 
 import GenieStudy from '@/components/genie-study.astro';
 import GenieExamples from '@/components/genie-examples.astro';
 import RecipeSnippet from '@/components/recipe-snippet.astro';
+
+## How the Genie Effect works
+
+The Genie Effect turns a rectangular window into a curved funnel that lands on its dock icon. Treat the window as horizontal strips. Ease the edge nearest to the dock ahead of the far edge, then interpolate each strip's position and width between those two timings. To restore the window, run the same progress value from 1 back to 0.
 
 <GenieStudy />
 

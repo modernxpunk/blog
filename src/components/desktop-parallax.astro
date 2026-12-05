@@ -9,7 +9,7 @@ import portrait from '../assets/desktop/moonlit-lake/cathedral-portrait.webp';
 import panorama from '../assets/desktop/moonlit-lake/cathedral-panorama.webp';
 
 const artwork = import.meta.glob<{ default: ImageMetadata }>(
-  '../assets/desktop/moonlit-lake/*.webp',
+  ['../assets/desktop/moonlit-lake/*.webp', '!../assets/desktop/moonlit-lake/guardian-*.webp'],
   { eager: true },
 );
 const framings = Object.keys(scene.widths) as (keyof typeof scene.widths)[];

@@ -7,7 +7,7 @@ import scene from '../src/assets/desktop/moonlit-lake/registration.json' with { 
 
 const directory = new URL('../src/assets/desktop/moonlit-lake/', import.meta.url);
 const columns = 8,
-  cellWidth = 512;
+  cellWidth = 384;
 const clear = { r: 0, g: 0, b: 0, alpha: 0 };
 const motions = Object.keys(wingMotions) as WingMotion[];
 type Tile = { input: Buffer; left: number; top: number; width: number; height: number };
@@ -134,7 +134,7 @@ try {
     });
     files.set(
       id === 'flap' ? 'guardian-wingbeat' : 'guardian-wingbeat-' + id,
-      await sheet.composite(cells).webp({ quality: 91, alphaQuality: 100 }).toBuffer(),
+      await sheet.composite(cells).webp({ quality: 80, alphaQuality: 100 }).toBuffer(),
     );
   }
   for (const [name, data] of files) await writeFile(new URL(name + '.webp', directory), data);

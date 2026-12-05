@@ -1,8 +1,10 @@
 ---
 title: The Math Behind DOOM
-description: How a 1993 video game turned mathematical tricks into a 3D world.
+description: How DOOM turns a 2D map into a 3D view with sector heights, perspective projection, and a BSP tree. Explore the renderer in interactive demos.
 pubDate: '2026-11-11'
+updatedDate: '2026-12-05'
 heroImage: ../../assets/doom/infernal-basin-social.jpg
+heroImageAlt: Pixel art of black cliffs and a ruined fortress above a river of lava.
 presentation: doom
 ---
 
@@ -13,6 +15,8 @@ import DoomRayLab from '../../components/doom/doom-ray-lab.astro';
 
 <DoomChapter id="world" number="01" title="From map to room">
   <DoomLab slot="demo" chapter={1} />
+
+DOOM stores walls as line segments in a two-dimensional map. Each sector supplies floor and ceiling heights, and perspective projection turns those heights into spans on screen. A [binary space partitioning tree](#bsp) helps the renderer visit nearer walls first so it can skip geometry they hide.
 
 Walk through a doorway in DOOM and you might step up into a room with a lower ceiling. On the map, that doorway starts as a line between two points. Each point has two coordinates, **x** and **y**, that locate it on the floor plan.
 
@@ -113,6 +117,8 @@ Wolfenstein-style raycasting casts rays through a grid to find wall hits. DOOMâ€
   <DoomGame slot="wide" />
 
 Find the exit through a small station of connected sectors. The game runs the same camera transforms, BSP traversal, wall projection, surface sampling, and sprite occlusion that you explored above. Open the engine inspector, select a wall on the map, and see where it lands in the frame.
+
+[Play Relay Station 04 as a standalone game](/play/doom/).
 
 The simulation updates on fixed time steps. The renderer measures its own frame cost as it draws. Try the lower internal resolution while you move, then look at the column count and frame time in the inspector.
 

@@ -6,6 +6,7 @@ import Afterword from '@/components/reader/afterword.astro';
 import '@/reader/reader.css';
 import Layout from '@/layouts/main.astro';
 import DoomFeature from '@/components/doom/doom-feature.astro';
+import { SITE_NAME } from '@/consts';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
@@ -17,16 +18,17 @@ export async function getStaticPaths() {
 type Props = CollectionEntry<'blog'>;
 
 const post = Astro.props;
-const { title, description, heroImage, pubDate, updatedDate } = post.data;
+const { title, description, heroImage, heroImageAlt, pubDate, updatedDate } = post.data;
 const { Content, headings } = await render(post);
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' });
 ---
 
 <Layout
-  title={title}
+  title={`${title} · ${SITE_NAME}`}
   description={description}
   image={heroImage}
-  article={{ pubDate, updatedDate }}
+  imageAlt={heroImageAlt}
+  article={{ headline: title, section: 'Blog', pubDate, updatedDate }}
 >
   <main>
     {post.data.presentation === 'doom' ? (
@@ -38,7 +40,12 @@ const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 
         <header>
           <h1>{title}</h1>
           <p>
-            Published <time datetime={pubDate.toISOString()}>{dateFormat.format(pubDate)}</time>
+            By{' '}
+            <a href="/#about" rel="author">
+              {SITE_NAME}
+            </a>
+            {' · '}
+            <time datetime={pubDate.toISOString()}>{dateFormat.format(pubDate)}</time>
             {updatedDate && (
               <>
                 {' '}
@@ -48,6 +55,7 @@ const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 
             )}
           </p>
         </header>
+        <p>{description}</p>
         <ReaderTools {title} />
         <ReadingRail sections={headings.filter((h) => h.depth === 2)} label="In this article" />
         <div data-reading-body>

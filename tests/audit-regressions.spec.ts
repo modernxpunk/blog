@@ -61,7 +61,7 @@ test('the public smoke check rejects a catch-all host and accepts the static bui
   const result = await run(baseURL!);
   expect(result.stdout).toContain('404 ');
   const server = createServer((_request, response) =>
-    response.end('<title>ModernPunk — Personal Desktop</title>'),
+    response.end('<title>ModernPunk · Game Rendering &amp; Frontend Recipes</title>'),
   );
   server.listen(0, '127.0.0.1');
   try {

@@ -5,8 +5,7 @@ import { wingMotions, wingPlayback, type WingMotion } from './wing-motion';
 
 const dozeAfter = 18_000;
 export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
-  const sail = rig.querySelector<HTMLElement>('[data-limb="wing"] .articulation')!;
-  const wing = guardianWing(sail.querySelector<HTMLElement>('[data-wing-sequence]')!);
+  const wing = guardianWing(rig.querySelector<HTMLElement>('[data-wing-sequence]')!);
   const listen = { passive: true, capture: true, signal };
   let enabled = false;
   let lastInput = 0,
@@ -17,8 +16,8 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
     clicks = 0;
   let flapFrame = 0,
     pending = 0;
+  let playing = false;
   let generation = 0;
-  let visibleFrame = 0;
   let idleWing = 0;
   const responses: WingMotion[] = ['flap', 'power', 'stretch'];
   let response = 0;
@@ -26,7 +25,7 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
     clearTimeout(idleWing);
     if (enabled && !rig.hasAttribute('data-sleeping'))
       idleWing = window.setTimeout(() => {
-        if (!pending) void flap('idle');
+        if (!playing && !pending) void flap('idle');
       }, wingPlayback.idleDelayMs);
   }
 
@@ -83,41 +82,50 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
   function resetWing() {
     generation++;
     cancelAnimationFrame(flapFrame);
-    flapFrame = visibleFrame = 0;
-    rig.removeAttribute('data-flapping');
+    playing = false;
+    flapFrame = 0;
     rig.removeAttribute('data-wing-sequence-playing');
   }
 
   async function flap(id: WingMotion = responses[response++ % responses.length]) {
     resetWing();
+    playing = true;
     clearTimeout(idleWing);
     const reactive = id !== 'idle' && id !== 'awaken';
     const version = generation;
     const hasFrames = await wing.prepare(id);
     if (version !== generation) return;
+    const finish = () => {
+      resetWing();
+      wing.release();
+      if (reactive) pending--;
+      if (pending) void flap();
+      else scheduleIdle();
+    };
+    if (!hasFrames) {
+      finish();
+      return;
+    }
     let previous = performance.now(),
-      elapsed = 0;
+      elapsed = 0,
+      visibleFrame = -1;
     const duration = (wingMotions[id].duration * 1000) / wingPlayback.speed;
     const count = sequence.frames[id];
-    rig.toggleAttribute('data-flapping', reactive);
-    rig.toggleAttribute('data-wing-sequence-playing', hasFrames);
+    rig.setAttribute('data-wing-sequence-playing', '');
     const paint = (now: number) => {
       // Finish a visible idle gesture before taking a queued click reaction.
       const returnToRestRate = 3;
       elapsed += (now - previous) * (!reactive && pending ? returnToRestRate : 1);
       previous = now;
       const phase = elapsed / duration;
-      const frame = Math.max(0, Math.min(count - 1, Math.floor(phase * count)));
       if (phase >= 1) {
-        resetWing();
-        if (reactive) pending--;
-        if (pending) void flap();
-        else scheduleIdle();
+        finish();
         return;
       }
-      if (frame !== visibleFrame || phase === 0) {
+      const frame = Math.max(0, Math.min(count - 1, Math.floor(phase * count)));
+      if (frame !== visibleFrame) {
         visibleFrame = frame;
-        if (hasFrames) wing.show(frame);
+        wing.show(frame);
       }
       flapFrame = requestAnimationFrame(paint);
     };
@@ -133,9 +141,8 @@ export function guardianBehavior(rig: HTMLElement, signal: AbortSignal) {
     (event) => {
       if (!enabled || event.button !== 0) return;
       wake();
-      if (++clicks % 5 === 1 && !pending && !flapFrame)
-        void wing.prepare(responses[response % responses.length]);
-      if (clicks % 5 === 0 && ++pending === 1 && !visibleFrame) void flap();
+      if (++clicks % 5 === 1 && !playing) void wing.prepare(responses[response % responses.length]);
+      if (clicks % 5 === 0 && ++pending === 1 && !playing) void flap();
     },
     listen,
   );

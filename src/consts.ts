@@ -1,2 +1,4 @@
-export const SITE_TITLE = 'ModernPunk — Field Notes';
-export const SITE_DESCRIPTION = 'Practical notes on building a safer web.';
+export const SITE_NAME = 'ModernPunk';
+export const SITE_TITLE = 'ModernPunk · Game Rendering & Frontend Recipes';
+export const SITE_DESCRIPTION =
+  'Explore game rendering and frontend animation with interactive articles, JavaScript recipes, and a playable DOOM-inspired browser game.';

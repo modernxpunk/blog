@@ -1,11 +1,11 @@
 const origin = process.argv[2] ?? 'https://modernpunk.dev';
 const pages = [
-  ['/', 'ModernPunk — Personal Desktop'],
-  ['/blog/', 'Blog · ModernPunk'],
-  ['/recipes/', 'Recipes · ModernPunk'],
-  ['/blog/the-math-behind-doom/', 'The Math Behind DOOM'],
-  ['/recipes/the-genie-effect/', 'The Genie Effect'],
-  ['/play/doom/', 'Play DOOM · ModernPunk'],
+  ['/', 'ModernPunk · Game Rendering &amp; Frontend Recipes'],
+  ['/blog/', 'Game Rendering &amp; Web Development Blog · ModernPunk'],
+  ['/recipes/', 'Interactive Frontend Code Recipes · ModernPunk'],
+  ['/blog/the-math-behind-doom/', 'The Math Behind DOOM · ModernPunk'],
+  ['/recipes/the-genie-effect/', 'How to Build the Genie Effect in JavaScript · ModernPunk'],
+  ['/play/doom/', 'Play Relay Station 04, a DOOM-Inspired Game · ModernPunk'],
 ];
 const checks = {
   ...Object.fromEntries(pages.map(([path, title]) => [path, `<title>${title}</title>`])),

@@ -891,13 +891,14 @@ test('read an article and return home with valid metadata and assets', async ({
   await articleLink.click();
   await expect(page).toHaveURL(articlePath);
   await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
-  await expect(page).toHaveTitle(title);
+  const documentTitle = `${title} · ModernPunk`;
+  await expect(page).toHaveTitle(documentTitle);
 
   const canonical = new URL(articlePath, homeCanonical);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical.href);
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical.href);
-  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', documentTitle);
   const description = page.locator('meta[name="description"]');
   await expect(description).toHaveAttribute('content', /\S/);
   const descriptionText = (await description.getAttribute('content'))!;
@@ -910,17 +911,28 @@ test('read an article and return home with valid metadata and assets', async ({
   await expect(dates.first()).toBeVisible();
   const published = await dates.first().getAttribute('datetime');
   expect(published).toMatch(/^\d{4}-\d{2}-\d{2}T.*Z$/);
-  const schema = JSON.parse(
+  const graph = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').textContent())!,
   );
+  expect(graph['@context']).toBe('https://schema.org');
+  const schema = graph['@graph'].find(
+    (node: { '@type': string }) => node['@type'] === 'BlogPosting',
+  );
+  const author = page.locator('article [rel="author"]');
+  await expect(author).toHaveText('ModernPunk');
   expect(schema).toMatchObject({
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
     url: canonical.href,
+    mainEntityOfPage: { '@id': canonical.href },
+    articleSection: 'Blog',
+    author: { '@id': new URL((await author.getAttribute('href'))!, canonical).href },
     headline: title,
     description: descriptionText,
     datePublished: published,
   });
+  await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute(
+    'content',
+    published!,
+  );
   if (await dates.nth(1).count()) {
     expect(schema.dateModified).toBe(await dates.nth(1).getAttribute('datetime'));
   }
@@ -929,6 +941,7 @@ test('read an article and return home with valid metadata and assets', async ({
   await expect(page.locator('link[rel="preload"][as="font"]').first()).toBeAttached();
   const image = await page.locator('meta[property="og:image"]').getAttribute('content');
   expect(new URL(image!).origin).toBe(canonical.origin);
+  expect(schema.image).toMatchObject({ url: image, width: 1200, height: 630 });
   const assets = await page.evaluate(() => [
     ...Array.from(
       document.querySelectorAll<HTMLLinkElement>(
@@ -972,6 +985,72 @@ test('frontmatter dates reject rollover and missing values', ({ isMobile }) => {
   expect(articleDate.parse('2024-02-29').toISOString()).toBe('2024-02-29T00:00:00.000Z');
 });
 
+test('the homepage and recipe expose crawlable links, an answer, and matching metadata without JavaScript', async ({
+  browser,
+  baseURL,
+  request,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Crawlers receive the same static HTML');
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+  try {
+    await page.goto('/');
+    const home = (await page.locator('link[rel="canonical"]').getAttribute('href'))!;
+    const recipeIndex = page.getByRole('link', { name: 'frontend code recipes', exact: true });
+    await expect(recipeIndex).toHaveAttribute('href', '/recipes/');
+    await recipeIndex.click();
+    await page.getByRole('link', { name: 'The Genie Effect', exact: true }).click();
+    await page.goto('/recipes/the-genie-effect/?utm_source=share');
+
+    const canonical = new URL('/recipes/the-genie-effect/', home).href;
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'max-image-preview:large',
+    );
+    await expect(page.getByRole('heading', { name: 'How the Genie Effect works' })).toBeVisible();
+    await expect(
+      page.getByText('The Genie Effect turns a rectangular window', { exact: false }),
+    ).toBeVisible();
+    await expect(page.locator('article pre').first()).toBeVisible();
+    const image = new URL(
+      (await page.locator('meta[property="og:image"]').getAttribute('content'))!,
+    );
+    expect(image.pathname).toMatch(/genie-effect-social\.[^/]+\.jpg$/);
+    expect((await request.get(image.pathname)).status()).toBe(200);
+    const graph = JSON.parse(
+      (await page.locator('script[type="application/ld+json"]').textContent())!,
+    )['@graph'];
+    const date = await page.locator('article header time').last().getAttribute('datetime');
+    expect(graph).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ '@type': 'WebSite', url: home, name: 'ModernPunk' }),
+        expect.objectContaining({
+          '@type': 'BlogPosting',
+          url: canonical,
+          articleSection: 'Recipes',
+          dateModified: date,
+        }),
+        expect.objectContaining({
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'ModernPunk', item: home },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: 'Recipes',
+              item: new URL('/recipes/', home).href,
+            },
+            { '@type': 'ListItem', position: 3, name: 'The Genie Effect', item: canonical },
+          ],
+        }),
+      ]),
+    );
+  } finally {
+    await page.close();
+  }
+});
+
 test('robots, RSS, and sitemap agree on the published URLs', async ({
   page,
   request,
@@ -1000,6 +1079,7 @@ test('robots, RSS, and sitemap agree on the published URLs', async ({
   const robots = await request.get('/robots.txt');
   expect(robots.status()).toBe(200);
   expect(await robots.text()).toContain('User-agent: *\nAllow: /');
+  expect(await robots.text()).toContain('Disallow: /api/');
   const sitemap = new URL(
     (await page.locator('link[rel="sitemap"]').getAttribute('href'))!,
     canonical,

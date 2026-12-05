@@ -10,6 +10,7 @@ import recipesIcon from '@/assets/desktop/recipe-folio.svg';
 import doomIcon from '@/assets/desktop/cathedral-doom.webp';
 import CathedralDock from '@/components/cathedral-dock.astro';
 import doomPreview from '@/assets/doom/relay-title.webp';
+import { SITE_DESCRIPTION, SITE_TITLE } from '@/consts';
 
 const [posts, recipes] = await Promise.all([getCollection('blog'), getCollection('recipes')]);
 const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -36,9 +37,10 @@ const writingFolders = [
 
 <Layout
   desktop
-  title="ModernPunk — Personal Desktop"
-  description="ModernPunk's personal site, with a playable DOOM-inspired game and writing about graphics and web security."
+  title={SITE_TITLE}
+  description={SITE_DESCRIPTION}
   image={wallpaper}
+  imageAlt="Moonlit cathedral above the lake on the ModernPunk desktop."
 >
   <div class="desktop">
     <main class="workspace">
@@ -86,8 +88,9 @@ const writingFolders = [
         <div class="about-body">
           <h1>ModernPunk</h1>
           <p class="bio">
-            I build things for the web and write about how they work. Here you’ll find experiments
-            in game rendering and practical notes on web security.
+            I build things for the web and write about how they work. Explore my
+            <a href="/blog/">game rendering articles</a> and
+            <a href="/recipes/">frontend code recipes</a>, or play the browser game below.
           </p>
 
           <a class="project" href={play} data-window-open={doom.id}>
@@ -427,6 +430,12 @@ const writingFolders = [
     margin: 0.65rem 0 1rem;
     color: var(--muted-ink);
     line-height: 1.55;
+  }
+
+  .bio a {
+    color: var(--amber);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
   }
 
   .project {

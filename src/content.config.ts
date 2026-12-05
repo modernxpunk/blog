@@ -7,23 +7,29 @@ const blog = defineCollection({
   loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
   schema: ({ image }) =>
     z.object({
-      title: z.string(),
-      description: z.string(),
+      title: z.string().trim().min(1),
+      description: z.string().trim().min(1),
       pubDate: articleDate,
       updatedDate: articleDate.optional(),
       heroImage: z.optional(image()),
+      heroImageAlt: z.string().trim().min(1).optional(),
       presentation: z.literal('doom').optional(),
     }),
 });
 
 const recipes = defineCollection({
   loader: glob({ base: './src/content/recipes', pattern: '**/*.{md,mdx}' }),
-  schema: z.object({
-    title: z.string(),
-    description: z.string(),
-    pubDate: articleDate,
-    preview: z.literal('genie').optional(),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string().trim().min(1),
+      searchTitle: z.string().trim().min(1).optional(),
+      description: z.string().trim().min(1),
+      pubDate: articleDate,
+      updatedDate: articleDate.optional(),
+      heroImage: image().optional(),
+      heroImageAlt: z.string().trim().min(1).optional(),
+      preview: z.literal('genie').optional(),
+    }),
 });
 
 export const collections = { blog, recipes };

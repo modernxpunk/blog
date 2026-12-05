@@ -7,6 +7,39 @@ import { wingMotions, wingPlayback, type WingMotion } from '../src/desktop/wing-
 
 const durationMs = (id: WingMotion) => (1000 * wingMotions[id].duration) / wingPlayback.speed;
 
+test('the first reaction loads one right-sized atlas and releases it when the flap ends', async ({
+  page,
+  isMobile,
+}) => {
+  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+  await page.clock.pauseAt('2026-01-01T12:00:01Z');
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('guardian-wingbeat')) requests.push(request.url());
+  });
+  await page.goto('/?motion=on');
+  const rig = page.locator('[data-ready] [data-guardian]');
+  await expect(rig).toBeVisible();
+  expect(requests).toEqual([]);
+  const response = page.waitForResponse((r) => r.url().includes('guardian-wingbeat.'));
+  for (let i = 0; i < 5; i++)
+    if (isMobile) await page.touchscreen.tap(10, 10);
+    else await page.mouse.click(10, 10);
+  const atlas = await response;
+  const slot = rig.locator('[data-wing-sequence]');
+  await expect(slot).toBeVisible();
+  const [compact, expected] = await slot.evaluate((el) => {
+    const flap = JSON.parse(el.dataset.atlases!).flap;
+    const compact = (el as HTMLElement).offsetWidth * devicePixelRatio <= flap.compactCell;
+    return [compact, new URL(compact ? flap.compact : flap.src, location.href).href] as const;
+  });
+  expect(requests).toEqual([expected]);
+  expect((await atlas.body()).byteLength).toBeLessThan(compact ? 300_000 : 600_000);
+  await page.clock.runFor(durationMs('flap') + 100);
+  await expect(slot).toBeHidden();
+  await expect(slot).toHaveCSS('background-image', 'none');
+});
+
 test('the carved eye follows the pointer, closes at rest, and opens on keyboard input', async ({
   page,
 }) => {
@@ -41,16 +74,16 @@ test('every fifth click plays a full wing response, including a second group dur
 }) => {
   await disableWebGL(page);
   await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+  await page.clock.pauseAt('2026-01-01T12:00:01Z');
   await page.goto('/');
   const rig = page.locator('[data-ready] [data-guardian]');
   await expect(rig).toBeVisible();
-  await page.clock.pauseAt('2026-01-01T12:01:00Z');
   const sheet = rig.locator('[data-wing-sequence]');
   const folded = rig.locator('[data-limb="wing"] .articulation > img');
   await expect(sheet).toHaveCSS('background-image', 'none');
   const click = () => (isMobile ? page.touchscreen.tap(10, 10) : page.mouse.click(10, 10));
   for (let i = 0; i < 4; i++) await click();
-  await expect(rig).not.toHaveAttribute('data-flapping', '');
+  await expect(sheet).toBeHidden();
   await expect(sheet).toHaveCSS('background-image', /guardian-wingbeat/);
   const poses = await sheet.evaluateHandle((el) => {
     const shifts = new Set<string>();
@@ -70,12 +103,12 @@ test('every fifth click plays a full wing response, including a second group dur
   await page.clock.runFor(durationMs('flap') - 8);
   expect(await poses.evaluate((s) => s.size)).toBe(sequence.frames.flap);
   await page.clock.runFor(80);
-  await expect(rig).toHaveAttribute('data-flapping', '');
+  await expect(sheet).toBeVisible();
   await expect(sheet).toHaveCSS('background-image', /guardian-wingbeat-power/);
   await page.clock.fastForward(durationMs('power') + 100);
-  await expect(rig).not.toHaveAttribute('data-flapping', '');
   await expect(folded).toBeVisible();
   await expect(sheet).toBeHidden();
+  await expect(sheet).toHaveCSS('background-image', 'none');
   await poses.dispose();
 });
 
@@ -93,10 +126,11 @@ test('turning desktop effects off interrupts the reaction and releases the sprit
   const menu = page.getByRole('navigation', { name: 'Launch a window' });
   const heading = menu.getByText('ModernPunk', { exact: true }).first();
   for (let i = 0; i < 4; i++) await heading.click();
-  await expect(rig).toHaveAttribute('data-flapping', '');
+  const sheet = rig.locator('[data-wing-sequence]');
+  await expect(sheet).toBeVisible();
   await setting.selectOption('off');
-  await expect(rig).not.toHaveAttribute('data-flapping', '');
-  await expect(rig.locator('[data-wing-sequence]')).toHaveCSS('background-image', 'none');
+  await expect(sheet).toBeHidden();
+  await expect(sheet).toHaveCSS('background-image', 'none');
   await expect(rig).toBeHidden();
   await setting.selectOption('on');
   await expect(rig).toBeVisible();
@@ -113,11 +147,13 @@ test('a missing wing sheet keeps the stone wing visible and the next reaction ca
   const rig = page.locator('[data-ready] [data-guardian]');
   await expect(rig).toBeVisible();
   const folded = rig.locator('[data-limb="wing"] .articulation > img');
+  const requestFailed = page.waitForEvent('requestfailed', {
+    predicate: (request) => request.url().includes('guardian-wingbeat.'),
+  });
   for (let i = 0; i < 5; i++) await page.mouse.click(10, 10);
-  await expect(rig).toHaveAttribute('data-flapping', '');
+  await requestFailed;
   await expect(folded).toBeVisible();
   await expect(rig).not.toHaveAttribute('data-wing-sequence-playing', '');
-  await page.clock.fastForward(durationMs('flap') + 100);
   await page.unroute('**/guardian-wingbeat*.webp');
   for (let i = 0; i < 5; i++) await page.mouse.click(10, 10);
   await expect(rig).toHaveAttribute('data-wing-sequence-playing', '');
@@ -141,10 +177,10 @@ test('the flap keeps the body and shoulder registration stationary throughout th
   page,
 }) => {
   await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+  await page.clock.pauseAt('2026-01-01T12:00:01Z');
   await page.goto('/');
   const rig = page.locator('[data-ready] [data-guardian]');
   await expect(rig).toBeVisible();
-  await page.clock.pauseAt('2026-01-01T12:01:00Z');
   // Measure in terrace coordinates so camera pan cannot conceal recoil in the rig.
   const silhouette = () =>
     rig.evaluate((el) => {
