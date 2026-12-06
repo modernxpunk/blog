@@ -435,6 +435,31 @@ test('resizing a window adds carved repeats around fixed corners and a centered 
   expect(samples[2].run).toBeGreaterThan(samples[1].run);
 });
 
+test('hanging window controls keep their hit targets and respect reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const blog = page.getByRole('region', { name: 'Blog Posts' });
+  const close = blog.getByRole('button', { name: 'Close Blog Posts' });
+  const minimize = blog.getByRole('button', { name: 'Minimize Blog Posts' });
+  const first = (await minimize.boundingBox())!;
+  const second = (await close.boundingBox())!;
+  expect(first.width).toBeGreaterThanOrEqual(44);
+  expect(first.height).toBeGreaterThanOrEqual(44);
+  expect(first.x + first.width).toBeLessThanOrEqual(second.x);
+  await minimize.focus();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  const shield = close.locator('.pendant');
+  await expect(shield).not.toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(shield).toHaveCSS('animation-name', 'none');
+  await expect(blog.locator('.sill-keystone')).toHaveCSS('animation-name', 'none', {
+    pseudo: 'after',
+  });
+});
+
 test('desktop windows minimize, restore, close, and reopen', async ({ page, isMobile }) => {
   await page.goto('/');
   const heading = page.getByRole('heading', { name: 'ModernPunk', exact: true });

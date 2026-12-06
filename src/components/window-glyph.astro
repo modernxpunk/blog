@@ -1,0 +1,65 @@
+---
+interface Props {
+  name: 'book' | 'manuscript' | 'calendar' | 'attachment' | 'arrow';
+}
+
+const { name } = Astro.props;
+---
+
+<svg
+  class={name}
+  viewBox="0 0 32 32"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.35"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  {name === 'book' && (
+    <>
+      <path fill="#380c13" d="M16 7Q10 2 2.5 5v22Q10 24 16 29q6-5 13.5-2V5Q22 2 16 7Z" />
+      <path d="M16 7v22M3 25q7-2 13 2 6-4 13-2M6 9q4-1 7 1m-7 4q4-1 7 1m-7 4q4-1 7 1m6-10q3-2 7-1m-7 6q3-2 7-1m-7 6q3-2 7-1" />
+    </>
+  )}
+  {name === 'manuscript' && (
+    <>
+      <path fill="#21181d" stroke="#997a72" d="M4 2.5h19.5L28 7v22.5H4Z" />
+      <path stroke="#77595c" d="M6 4.5h16v4h4V27H6Z" />
+      <path fill="#876861" stroke="none" d="M23 3v4h4ZM5 3h4L5 7Zm0 25v-4l4 4Z" />
+      <path stroke="#ecceaa" d="M9 11h11m-11 5h14m-14 5h11" />
+    </>
+  )}
+  {name === 'calendar' && (
+    <>
+      <rect x="4" y="7" width="24" height="21" rx="2" />
+      <path d="M5 13h22M10 4v6m12-6v6m-12 7h2m4 0h2m4 0h1m-13 5h2m4 0h2" />
+    </>
+  )}
+  {name === 'attachment' && (
+    <path d="m12 9 3 14a3.2 3.2 0 0 0 6.2-1.3l-3.3-15a5.3 5.3 0 0 0-10.4 2.1L11 25a7.1 7.1 0 0 0 13.9-3L22 9" />
+  )}
+  {name === 'arrow' && <path d="M2 16h27m-9-7q4 5 9 7-5 2-9 7" />}
+</svg>
+
+<style>
+  svg {
+    width: 1em;
+    height: 1em;
+    flex: none;
+  }
+  .book {
+    width: 1.24em;
+    height: 1.24em;
+    color: #ff7b72;
+    filter: drop-shadow(0 0 3px #cd263d);
+  }
+  .manuscript {
+    width: 1.55em;
+    height: 1.65em;
+  }
+  .arrow {
+    width: 1.2em;
+  }
+</style>

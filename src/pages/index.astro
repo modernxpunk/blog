@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import Layout from '@/layouts/main.astro';
 import DesktopParallax from '@/components/desktop-parallax.astro';
 import DesktopWindow from '@/components/desktop-window.astro';
+import WindowGlyph from '@/components/window-glyph.astro';
 import wallpaper from '@/assets/desktop/moonlit-lake/cathedral-landscape.webp';
 import aboutIcon from '@/assets/desktop/cathedral-about.webp';
 import postsIcon from '@/assets/desktop/cathedral-ledger.webp';
@@ -88,8 +89,8 @@ const writingFolders = [
         <div class="about-body">
           <h1>ModernPunk</h1>
           <p class="bio">
-            I build things for the web and write about how they work. Explore my
-            <a href="/blog/">game rendering articles</a> and
+            I build things for the web and write about how they work. Explore my{' '}
+            <a href="/blog/">game rendering articles</a> and{' '}
             <a href="/recipes/">frontend code recipes</a>, or play the browser game below.
           </p>
 
@@ -113,24 +114,20 @@ const writingFolders = [
 
       {writingFolders.map(({ folder, entries, path, link }) => (
         <DesktopWindow {...folder}>
-          <img
-            slot="icon"
-            class="icon"
-            src={folder.icon.src}
-            width={folder.icon.width}
-            height={folder.icon.height}
-            alt=""
-          />
+          <WindowGlyph slot="icon" name="book" />
           <ul class="files">
             {entries
               .toSorted((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
               .map(({ id, data }) => (
                 <li>
                   <a href={`${path}${id}/`}>
-                    <span class="icon document" aria-hidden="true" />
+                    <WindowGlyph name="manuscript" />
                     <span class="file-info">
                       <strong>{data.title}</strong>
-                      <time datetime={data.pubDate.toISOString()}>{date.format(data.pubDate)}</time>
+                      <time datetime={data.pubDate.toISOString()}>
+                        <WindowGlyph name="calendar" />
+                        {date.format(data.pubDate)}
+                      </time>
                     </span>
                   </a>
                 </li>
@@ -138,10 +135,12 @@ const writingFolders = [
           </ul>
           <div class="window-footer">
             <span>
+              <WindowGlyph name="attachment" />
               {entries.length} {entries.length === 1 ? 'file' : 'files'}
             </span>
             <a href={path}>
-              {link} <span aria-hidden="true">→</span>
+              <span>{link}</span>
+              <WindowGlyph name="arrow" />
             </a>
           </div>
         </DesktopWindow>
@@ -187,10 +186,8 @@ const writingFolders = [
   }
 
   .desktop {
-    --paper: #171422;
     --ink: #fff0dc;
     --desktop-focus: #ffce83;
-    --muted-ink: #cec2d2;
     --amber: #f7be75;
     --seam: #5b506c;
     --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
@@ -428,12 +425,13 @@ const writingFolders = [
   .bio {
     max-width: 51ch;
     margin: 0.65rem 0 1rem;
-    color: var(--muted-ink);
-    line-height: 1.55;
+    color: var(--window-muted);
+    font-size: 1.16rem;
+    line-height: 1.4;
   }
 
   .bio a {
-    color: var(--amber);
+    color: var(--window-link);
     text-decoration: underline;
     text-underline-offset: 0.15em;
   }
@@ -444,13 +442,13 @@ const writingFolders = [
     align-items: center;
     gap: clamp(0.65rem, 1.6vw, 1.2rem);
     padding: 0.5rem;
-    border: 1px solid var(--seam);
-    background: #221b30;
+    border: 1px solid #6a4243;
+    background: linear-gradient(110deg, #25171aeb, #170f15b3);
   }
 
-  .project:hover,
-  .files a:hover {
-    background: #382a49;
+  .project:hover {
+    background-color: #4b2228;
+    border-color: #ab7168;
   }
 
   .project img {
@@ -464,81 +462,97 @@ const writingFolders = [
     gap: 0.2rem;
   }
 
-  .project-copy > span,
-  .file-info time {
-    color: var(--muted-ink);
-    font-size: 0.84rem;
+  .project-copy > span {
+    color: var(--window-muted);
+    font-size: 1rem;
     line-height: 1.4;
   }
 
   .arrow {
     padding-inline: 0.4rem;
-    color: var(--amber);
+    color: var(--window-link);
   }
 
   .files {
-    padding: 0.5rem 0.75rem;
+    list-style: none;
+    padding: 0.34rem var(--window-gutter) 0;
   }
 
   .files li + li {
-    border-top: 1px solid #473d55;
+    background: linear-gradient(90deg, transparent, #6f343a 12%, #6f343a66 70%, transparent) top /
+      100% 1px no-repeat;
   }
 
   .files a {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    min-height: 4rem;
-    padding: 0.6rem 0.45rem;
+    gap: 0.8rem;
+    min-height: 3.35rem;
+    padding-block: 0.4rem;
+    color: var(--window-ivory);
   }
 
-  .document {
-    --size: 1.65rem;
-    width: 1.28rem;
-    background: #372c49;
-    border: 1px solid #96829f;
-  }
-
-  .document::before {
-    position: absolute;
-    inset: 24% 21% auto;
-    height: 1px;
-    background: #ebc794;
-    box-shadow:
-      0 5px #9986a9,
-      0 10px #9986a9;
-    content: '';
+  .files a:is(:hover, :focus-visible) strong {
+    color: var(--window-link);
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+    text-decoration-thickness: 1px;
   }
 
   .file-info {
     display: grid;
-    gap: 0.25rem;
-    line-height: 1.3;
+    min-width: 0;
+    gap: 0.15rem;
+    overflow-wrap: anywhere;
   }
 
   .file-info strong {
+    font-size: clamp(1.18rem, 1.4vw, 1.4rem);
     font-weight: 600;
+    line-height: 1.12;
+  }
+
+  .file-info time,
+  .window-footer > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    font-style: italic;
+    font-size: 1.03rem;
+    color: var(--window-muted);
   }
 
   .window-footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.45rem 1.1rem;
-    border-top: 1px solid var(--seam);
-    background: #211a30;
-    color: var(--muted-ink);
-    font-size: 0.85rem;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.6rem;
+    padding: 0 var(--window-gutter) 0.14rem;
+    line-height: 1.15;
   }
 
   .window-footer a {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    min-height: 2.25rem;
-    color: var(--ink);
+    gap: 0.35em;
+    min-height: 2.15rem;
+    font-size: 1.14rem;
+    font-weight: 600;
+    color: var(--window-link);
+    text-shadow: 0 0 8px #ac293854;
+  }
+
+  .window-footer a span {
     text-decoration: underline;
+    text-decoration-color: #c75a60;
+    text-underline-offset: 0.17em;
+    text-decoration-thickness: 1px;
+  }
+
+  .window-footer a:is(:hover, :focus-visible) {
+    color: #ffe0c8;
+    text-shadow: 0 0 7px #c53945a8;
   }
 
   @media (width <= 49rem) {
@@ -585,15 +599,14 @@ const writingFolders = [
       padding: 0.85rem clamp(0.75rem, 3vw, 1.4rem) 1rem;
     }
     .bio {
-      font-size: 0.94rem;
-      line-height: 1.45;
+      font-size: 1.06rem;
+      line-height: 1.4;
     }
     .project {
-      background: linear-gradient(110deg, #312232, #201a29);
       grid-template-columns: minmax(4rem, 25%) 1fr auto;
     }
     .project-copy > span {
-      font-size: 0.76rem;
+      font-size: 0.95rem;
     }
     .files a {
       min-height: 3rem;

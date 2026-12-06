@@ -2,7 +2,7 @@
 name: ModernPunk Field Notes
 description: A midnight cathedral workstation and a DOOM rendering article with its own battered tech HUD.
 colors:
-  desktop-window: '#171422'
+  desktop-window: '#0e0c10'
   desktop-seam: '#5b506c'
   desktop-ivory: '#fff0dc'
   desktop-muted: '#cec2d2'
@@ -10,8 +10,7 @@ colors:
   desktop-focus: '#ffce83'
   desktop-glow-core: '#ffd19b'
   desktop-glow-ruby: '#dc4b30'
-  desktop-title: '#f3e8d9'
-  desktop-title-active: '#35304a'
+  desktop-title: '#f5e5cf'
   desktop-shortcut-hover: '#211b3399'
   desktop-taskbar: '#110910'
   desktop-start-menu: '#191424'
@@ -55,10 +54,10 @@ typography:
     fontWeight: 600
     lineHeight: 1.15
   desktop-window-title:
-    fontFamily: 'IBM Plex Sans, system-ui, sans-serif'
-    fontSize: '0.93rem'
+    fontFamily: 'Cormorant Garamond, Georgia, serif'
+    fontSize: 'clamp(1.25rem, 1.45vw, 1.48rem)'
     fontWeight: 600
-    lineHeight: 1.25
+    lineHeight: 1.1
   display:
     fontFamily: 'Barlow Condensed, Arial Narrow, sans-serif'
     fontSize: 'clamp(6rem, 13.3vw, 12.9rem)'
@@ -112,7 +111,6 @@ components:
     backgroundColor: '{colors.desktop-window}'
     textColor: '{colors.desktop-ivory}'
   desktop-window-title:
-    backgroundColor: '{colors.desktop-title-active}'
     textColor: '{colors.desktop-title}'
     typography: '{typography.desktop-window-title}'
   hero-primary:
@@ -162,7 +160,7 @@ The article tokens apply to its diagrams and playable renderer as well. The blog
 
 ### Midnight cathedral desktop
 
-- **Ink indigo and violet** ground the workspace, taskbar, and window interiors. Brighter violet separates the active title rail from inactive windows.
+- **Ink indigo and violet** ground the workspace and taskbar. The windows use charcoal stone with a crimson-lit cloister. The foreground window catches light in its metalwork and lower ruby.
 - **Warm ivory and muted lilac** carry text. Amber highlights the active task. Pale amber outlines indicate keyboard focus. Blackened silver and garnet belong to the frame artwork.
 
 ### The Math Behind DOOM
@@ -175,7 +173,7 @@ The article tokens apply to its diagrams and playable renderer as well. The blog
 
 ### Midnight cathedral desktop
 
-Use Cinzel for the About Me heading, Start button, and Start menu title. IBM Plex Sans handles controls, labels, and body text. The taskbar session path uses small monospace type.
+Use Cinzel for the About Me heading, Start button, and Start menu title. Window titles and file lists use Cormorant Garamond, with italic dates and counts. Desktop shortcut labels use IBM Plex Sans. The taskbar session path uses small monospace type.
 
 ### The Math Behind DOOM
 
@@ -195,7 +193,7 @@ The hero and chapter content share a 100rem maximum width and fluid gutters. On 
 
 ### Midnight cathedral desktop
 
-Eight registered depth planes run from the moon and cirrus to the mountain lake, abbey and foreground terrace. Haze drifts on both sides of the cliffs. Water flows over the painted falls, reflections ripple on the lake, and amber light catches the rose window and lanterns. The guardian shares its perch’s depth. Its ember eye follows the pointer. After 18 seconds of inactivity the eyelid closes and the head bows. Every fifth primary click or tap plays a 32-pose double wingbeat at 26 frames per second, with the claws planted. Portrait and panoramic views have their own framing. Desktop effects default to On. Choosing Off, or choosing Use system setting with reduced motion enabled, displays the matching still and disables desktop animations. The shortcut art casts a soft shadow. Active windows deepen the frame shadow and brighten the title rail.
+Eight registered depth planes run from the moon and cirrus to the mountain lake, abbey and foreground terrace. Haze drifts on both sides of the cliffs. Water flows over the painted falls, reflections ripple on the lake, and amber light catches the rose window and lanterns. The guardian shares its perch’s depth. Its ember eye follows the pointer. After 18 seconds of inactivity the eyelid closes and the head bows. Every fifth primary click or tap plays a 32-pose double wingbeat at 26 frames per second, with the claws planted. Portrait and panoramic views have their own framing. Desktop effects default to On. Choosing Off, or choosing Use system setting with reduced motion enabled, displays the matching still and disables desktop animations. The shortcut art casts a soft shadow. Active windows brighten the carved frame. Pendant swings and ruby illumination respect both desktop effects and the system reduced-motion setting.
 
 ### The Math Behind DOOM
 

@@ -20,8 +20,10 @@ const { id, name, open = true } = Astro.props;
   aria-label={name}
   hidden={!open}
 >
+  <div class="window-interior" aria-hidden="true"></div>
   <div class="window-carving" aria-hidden="true">
     <div class="window-sill">
+      <span class="sill-light"></span>
       <img src={sillCorner.src} alt="" />
       <span class="sill-keystone"></span>
       <img src={sillCorner.src} alt="" />
@@ -42,22 +44,25 @@ const { id, name, open = true } = Astro.props;
     hidden
   >
     <slot name="icon" />
-    <span>{name}</span>
+    <span class="window-title">{name}</span>
     <div class="window-controls">
-      <button
-        type="button"
-        data-window-minimize
-        aria-label={`Minimize ${name}`}
-        title="Minimize"
-      ></button>
-      <button type="button" data-window-close aria-label={`Close ${name}`} title="Close"></button>
+      <button type="button" data-window-minimize aria-label={`Minimize ${name}`} title="Minimize">
+        <span class="pendant" aria-hidden="true">
+          −
+        </span>
+      </button>
+      <button type="button" data-window-close aria-label={`Close ${name}`} title="Close">
+        <span class="pendant" aria-hidden="true">
+          ×
+        </span>
+      </button>
     </div>
   </header>
 
   <details id={id} open={open}>
     <summary class="titlebar">
       <slot name="icon" />
-      <span>{name}</span>
+      <span class="window-title">{name}</span>
       <span class="summary-marker" aria-hidden="true"></span>
     </summary>
     <slot />
@@ -65,21 +70,68 @@ const { id, name, open = true } = Astro.props;
 </section>
 
 <style>
+  @font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('../assets/desktop/cormorant-latin.woff2') format('woff2');
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('../assets/desktop/cormorant-italic-latin.woff2') format('woff2');
+    font-style: italic;
+    font-weight: 400 600;
+    font-display: swap;
+  }
+
   .window {
     --rail: clamp(1.15rem, 3.3vw, 1.95rem);
-    --crest: clamp(2.55rem, 4.75vw, 3.4rem);
-    --sill: clamp(1.45rem, 3.7vw, 2.1rem);
-    --title-surface: #242034;
-    --frame-finish: drop-shadow(0 8px 10px #080611e0) brightness(0.8);
+    --crest: clamp(2rem, 3.4vw, 2.6rem);
+    --sill: calc(var(--rail) * 1.73);
+    --pendant-top: calc(var(--crest) * 0.55);
+    --pendant-height: 3.75rem;
+    --window-serif: 'Cormorant Garamond', Georgia, serif;
+    --window-ivory: #f5e5cf;
+    --window-muted: #d2bcb2;
+    --window-link: #ffaaa0;
+    --window-gutter: clamp(0.6rem, 3.2%, 1.4rem);
+    --frame-finish: drop-shadow(0 4px 5px #08040bcc) sepia(0.12) brightness(0.94);
     position: relative;
     z-index: 1;
     min-width: 0;
     isolation: isolate;
     padding: 0 var(--rail) var(--sill);
-    background: linear-gradient(var(--paper, #171422) 0 0) center calc(var(--crest) * 0.78) /
-      calc(100% - var(--rail) * 1.1) calc(100% - var(--crest) * 0.78 - var(--sill) * 0.64) no-repeat;
-    color: var(--ink, #f3e8d9);
+    color: var(--window-ivory);
     color-scheme: dark;
+    font-family: var(--window-serif);
+  }
+
+  .window-interior {
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--crest) * 0.79) calc(var(--rail) * 0.7) calc(var(--sill) * 0.55);
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 62% 145%, #310e18, transparent 58%),
+      linear-gradient(#100d13a8, #100d13a8),
+      #0e0c10 url('../assets/desktop/window-stone.webp') center / 7rem repeat;
+  }
+
+  .window-interior::after {
+    content: '';
+    position: absolute;
+    right: 1%;
+    bottom: 0;
+    width: min(53%, 22rem);
+    height: min(78%, 9rem);
+    opacity: 0.76;
+    background: url('../assets/desktop/window-cloister.webp') right bottom / cover no-repeat;
+    mask-image:
+      linear-gradient(90deg, transparent, black 29%, black 82%, transparent),
+      linear-gradient(0deg, transparent, black 14%, black 62%, transparent);
+    mask-composite: intersect;
   }
 
   .window-carving,
@@ -91,14 +143,13 @@ const { id, name, open = true } = Astro.props;
   }
 
   .window-carving {
-    /* Sprite measurements share one scale. The shaft center at 95 art pixels
-       registers with the crown at 0.77 rail widths. */
+    /* Both sprite sets register to the column axis at 0.77 rail widths.
+       The sill master has 195px corners and an arcade between rows 22 and 171. */
     --unit: calc(var(--rail) / 124);
-    --foot-width: calc(309 * var(--unit));
-    --foot-height: calc(250 * var(--unit));
-    --band-height: calc(138 * var(--unit));
-    /* At narrow widths the keystone's side tracery crops evenly around the ruby. */
-    --keystone-width: clamp(0px, 100% - 2 * var(--foot-width), 570 * var(--unit));
+    --sill-unit: calc(var(--rail) * 0.77 / 83);
+    --foot-width: calc(347 * var(--sill-unit));
+    --foot-height: calc(195 * var(--sill-unit));
+    --band-height: calc(149 * var(--sill-unit));
     inset: var(--crest) 0 0;
   }
 
@@ -123,7 +174,7 @@ const { id, name, open = true } = Astro.props;
     inset: auto 0 0;
     height: var(--foot-height);
     display: grid;
-    grid-template: 100% / var(--foot-width) 1fr var(--keystone-width) 1fr var(--foot-width);
+    grid-template: 100% / var(--foot-width) 1fr 1fr var(--foot-width);
     align-items: end;
   }
 
@@ -134,7 +185,7 @@ const { id, name, open = true } = Astro.props;
   }
 
   .window-sill img:last-child {
-    grid-column: 5;
+    grid-column: 4;
     transform: scaleX(-1);
   }
 
@@ -143,17 +194,45 @@ const { id, name, open = true } = Astro.props;
     content: '';
     grid-area: 1 / 2;
     height: var(--band-height);
-    background: url('../assets/desktop/window-sill-repeat.webp') right bottom / auto 100% repeat-x;
+    margin-bottom: calc(24 * var(--sill-unit));
+    background: url('../assets/desktop/window-sill-repeat.webp') left bottom / auto 100% repeat-x;
   }
 
   .window-sill::after {
-    grid-column: 4;
+    grid-column: 3;
     transform: scaleX(-1);
   }
 
+  .sill-light {
+    position: absolute;
+    bottom: calc(167 * var(--sill-unit));
+    inset-inline: var(--rail);
+    height: 3px;
+    overflow: hidden;
+    background:
+      linear-gradient(
+          90deg,
+          transparent,
+          #7f1d31 12%,
+          #f16c5a 29%,
+          #9d2834 37%,
+          #ffb293 50%,
+          #802231 63%,
+          #d64b48 76%,
+          transparent 97%
+        )
+        center / 100% 1px no-repeat,
+      radial-gradient(ellipse at 32% 50%, #f8474855, transparent 28%);
+  }
+
   .sill-keystone {
-    grid-area: 1 / 3;
-    height: var(--band-height);
+    position: relative;
+    z-index: 1;
+    justify-self: center;
+    grid-area: 1 / 1 / 2 / -1;
+    width: min(calc(466 * var(--sill-unit)), 48%);
+    height: calc(178 * var(--sill-unit));
+    margin-bottom: calc(12 * var(--sill-unit));
     background: url('../assets/desktop/window-sill-keystone.webp') center bottom / auto 100%
       no-repeat;
   }
@@ -196,8 +275,7 @@ const { id, name, open = true } = Astro.props;
   }
 
   .window[data-window-active] {
-    --title-surface: #35304a;
-    --frame-finish: drop-shadow(0 12px 14px #080611e8);
+    --frame-finish: drop-shadow(0 5px 7px #08040bdd) sepia(0.12) brightness(1.06);
   }
 
   .window[hidden],
@@ -213,9 +291,6 @@ const { id, name, open = true } = Astro.props;
   .window[data-genie-waiting] {
     opacity: 0;
   }
-  .window[data-genie] {
-    background: transparent;
-  }
   .window[data-genie] > :not(canvas) {
     opacity: 0;
   }
@@ -224,18 +299,47 @@ const { id, name, open = true } = Astro.props;
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.64rem;
-    padding: calc(var(--crest) + 0.25rem) 0.72rem 0.25rem;
-    border-bottom: 1px solid var(--seam, #625775);
-    background: linear-gradient(
-      to bottom,
-      transparent var(--crest),
-      var(--title-surface) var(--crest),
-      #211d30
-    );
-    outline: 0;
-    color: #f3e8d9;
-    font: 600 0.93rem / 1.25 var(--font-ibm-plex-sans, system-ui, sans-serif);
+    gap: 0.6rem;
+    min-height: calc(var(--crest) + 1.8rem);
+    padding: var(--crest) var(--window-gutter) 0.33rem;
+    color: var(--window-ivory);
+    font: 600 clamp(1.25rem, 1.45vw, 1.48rem) / 1.1 var(--window-serif);
+  }
+
+  .window-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  header.titlebar {
+    --controls-width: 6rem;
+    padding-right: calc(var(--controls-width) + var(--window-gutter) + 0.5rem);
+  }
+
+  /* The game begins directly below the titlebar with no content gutter. */
+  .window[data-window='doom'] header.titlebar {
+    min-height: calc(var(--pendant-top) + var(--pendant-height));
+  }
+
+  .titlebar::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -0.28rem;
+    height: 0.64rem;
+    pointer-events: none;
+    background:
+      url('../assets/desktop/window-filigree.svg') center / auto 100% no-repeat,
+      radial-gradient(ellipse at 18% 50%, #e33b474a, transparent 14%) center / 100% 5px no-repeat,
+      linear-gradient(
+          90deg,
+          transparent,
+          #872231 7%,
+          #f56864 18%,
+          #8c2938 29%,
+          #ba404b 66%,
+          transparent 84%
+        )
+        center / 100% 1px no-repeat;
   }
 
   summary.titlebar {
@@ -248,90 +352,151 @@ const { id, name, open = true } = Astro.props;
   }
 
   .titlebar :global(.icon) {
-    --size: 1.18rem;
+    --size: 1.3em;
+    object-fit: contain;
   }
 
   .titlebar:focus-visible {
-    outline: 2px solid var(--desktop-focus, #ffce83);
-    outline-offset: -3px;
-    z-index: 2;
+    outline: none;
+  }
+
+  .titlebar:focus-visible .window-title {
+    text-decoration: underline dotted var(--window-link);
+    text-underline-offset: 0.22em;
   }
 
   .window-controls button:focus-visible {
-    outline: 2px solid var(--desktop-focus, #ffce83);
-    outline-offset: 1px;
+    outline: 2px solid var(--window-link);
+    outline-offset: -2px;
   }
 
   .window-controls {
-    display: flex;
-    flex: none;
-    gap: 0.28rem;
-    margin-inline-start: auto;
-  }
-
-  .window-controls button,
-  .summary-marker {
-    position: relative;
-    width: 2.15rem;
-    height: 2.15rem;
-    border: 1px solid #786b89;
-    border-radius: 0.18rem;
-    background: linear-gradient(#4b415c, #282137);
-    color: #f7e8d9;
-    box-shadow:
-      inset 0 1px #ad9bb844,
-      0 2px 3px #080611b3;
-  }
-
-  .window-controls [data-window-close] {
-    border-color: #93616d;
-    background: linear-gradient(#694154, #3a2637);
-  }
-
-  .window-controls button:hover {
-    background: linear-gradient(#655776, #3d314f);
-    border-color: #baabc9;
-  }
-
-  .window-controls [data-window-close]:hover {
-    border-color: #e09b9b;
-    background: linear-gradient(#8a5063, #573243);
-  }
-
-  .window-controls button::before,
-  [data-window-close]::after,
-  .summary-marker::before,
-  .summary-marker::after {
     position: absolute;
-    top: calc(50% - 1px);
-    left: calc(50% - 5px);
-    width: 10px;
-    height: 2px;
-    border-radius: 1px;
-    background: currentColor;
+    z-index: 2;
+    top: var(--pendant-top);
+    --hinge-spacing: calc(var(--controls-width) - 2.75rem);
+    right: var(--window-gutter);
+    display: flex;
+    justify-content: space-between;
+    width: var(--controls-width);
+  }
+
+  .window-controls::before {
     content: '';
+    position: absolute;
+    pointer-events: none;
+    /* The two pendant pins in the 480px casting sit at x=208 and 374. */
+    width: calc(var(--hinge-spacing) * 480 / 166);
+    aspect-ratio: 480 / 158;
+    left: calc(1.375rem - var(--hinge-spacing) * 208 / 166);
+    top: calc(0.45rem - var(--hinge-spacing) * 50 / 166);
+    background: url('../assets/desktop/window-chains.webp') center / contain no-repeat;
   }
 
-  [data-window-close]::before {
-    transform: rotate(45deg);
+  .window-controls button {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    width: 2.75rem;
+    height: var(--pendant-height);
+    padding-top: 0.45rem;
+    cursor: pointer;
+    color: #fff0d9;
   }
 
-  [data-window-close]::after {
-    transform: rotate(-45deg);
+  .pendant {
+    display: grid;
+    place-items: start center;
+    height: 100%;
+    aspect-ratio: 108 / 197;
+    padding-top: 1.41rem;
+    font:
+      500 1.38rem / 1 Georgia,
+      serif;
+    background: url('../assets/desktop/window-pendant.webp') center / contain no-repeat;
+    transform-origin: 50% 4%;
+    text-shadow: 0 1px 2px #471623;
+  }
+
+  .window-controls button:is(:hover, :focus-visible) .pendant {
+    filter: brightness(1.25) drop-shadow(0 0 3px #9a273b);
+  }
+
+  .window-controls button:active .pendant {
+    filter: brightness(0.86);
   }
 
   .summary-marker {
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-left: auto;
+    margin-inline-start: auto;
+    color: var(--window-link);
   }
 
-  .summary-marker::after {
-    transform: rotate(90deg);
+  .summary-marker::before {
+    content: '+';
   }
 
-  details[open] .summary-marker::after {
-    display: none;
+  details[open] .summary-marker::before {
+    content: '−';
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.desktop[data-motion]) .window-controls button:is(:hover, :focus-visible) .pendant {
+      animation: shield-swing 740ms ease-out;
+    }
+    :global(.desktop[data-motion]) .window[data-window-active] .sill-keystone::after {
+      content: '';
+      position: absolute;
+      inset: 25% 41% 32%;
+      background: radial-gradient(ellipse, #ff6a5266, #ef25402b 40%, transparent 72%);
+      animation: ruby-breath 6s ease-in-out infinite alternate;
+    }
+    :global(.desktop[data-motion]) .window[data-window-active] .sill-light::after {
+      content: '';
+      display: block;
+      height: 100%;
+      background: radial-gradient(ellipse at center, #ffbb9ccc, #d042564a 10%, transparent 24%);
+      animation: ember-pass 11s ease-in-out infinite;
+    }
+  }
+
+  @keyframes shield-swing {
+    18% {
+      transform: rotate(5deg);
+    }
+    42% {
+      transform: rotate(-3.2deg);
+    }
+    68% {
+      transform: rotate(1.5deg);
+    }
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+
+  @keyframes ruby-breath {
+    from {
+      opacity: 0.15;
+    }
+    to {
+      opacity: 0.9;
+    }
+  }
+
+  @keyframes ember-pass {
+    0%,
+    69% {
+      transform: translateX(-65%);
+      opacity: 0;
+    }
+    76% {
+      opacity: 0.75;
+    }
+    93%,
+    100% {
+      transform: translateX(65%);
+      opacity: 0;
+    }
   }
 
   @media (width > 49rem) {
@@ -347,13 +512,6 @@ const { id, name, open = true } = Astro.props;
 
     [data-window-dragging] > header.titlebar {
       cursor: grabbing;
-    }
-  }
-
-  @media (pointer: coarse) {
-    .window-controls button {
-      width: 2.75rem;
-      height: 2.75rem;
     }
   }
 </style>
