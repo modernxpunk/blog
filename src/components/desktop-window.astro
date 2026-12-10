@@ -47,14 +47,10 @@ const { id, name, open = true } = Astro.props;
     <span class="window-title">{name}</span>
     <div class="window-controls">
       <button type="button" data-window-minimize aria-label={`Minimize ${name}`} title="Minimize">
-        <span class="pendant" aria-hidden="true">
-          −
-        </span>
+        <span class="pendant" aria-hidden="true"></span>
       </button>
       <button type="button" data-window-close aria-label={`Close ${name}`} title="Close">
-        <span class="pendant" aria-hidden="true">
-          ×
-        </span>
+        <span class="pendant" aria-hidden="true"></span>
       </button>
     </div>
   </header>
@@ -401,21 +397,19 @@ const { id, name, open = true } = Astro.props;
     height: var(--pendant-height);
     padding-top: 0.45rem;
     cursor: pointer;
-    color: #fff0d9;
   }
 
   .pendant {
-    display: grid;
-    place-items: start center;
     height: 100%;
     aspect-ratio: 108 / 197;
-    padding-top: 1.41rem;
-    font:
-      500 1.38rem / 1 Georgia,
-      serif;
-    background: url('../assets/desktop/window-pendant.webp') center / contain no-repeat;
+    background:
+      url('../assets/desktop/window-sigils.svg') var(--sigil, left) center / 200% 100% no-repeat,
+      url('../assets/desktop/window-pendant.webp') center / contain no-repeat;
     transform-origin: 50% 4%;
-    text-shadow: 0 1px 2px #471623;
+  }
+
+  [data-window-close] .pendant {
+    --sigil: right;
   }
 
   .window-controls button:is(:hover, :focus-visible) .pendant {

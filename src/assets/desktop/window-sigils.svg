@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="197" viewBox="0 0 216 197">
+  <!-- Two faces registered to the 108 × 197 pendant casting. -->
+  <defs>
+    <radialGradient id="enamel" cx=".46" cy=".67" r=".69">
+      <stop stop-color="#5c1427"/>
+      <stop offset=".64" stop-color="#370d1c"/>
+      <stop offset="1" stop-color="#190d14"/>
+    </radialGradient>
+    <linearGradient id="silver" x2=".25" y2="1">
+      <stop stop-color="#fff2d9"/>
+      <stop offset=".35" stop-color="#d6afa0"/>
+      <stop offset=".53" stop-color="#744139"/>
+      <stop offset=".8" stop-color="#b4786b"/>
+      <stop offset="1" stop-color="#452027"/>
+    </linearGradient>
+    <linearGradient id="bevel" x2="0" y2="1">
+      <stop stop-color="#fff0d5"/>
+      <stop offset=".48" stop-color="#f0b49a"/>
+      <stop offset=".52" stop-color="#ae5b51"/>
+      <stop offset="1" stop-color="#562831"/>
+    </linearGradient>
+    <path id="field" d="M19 86 Q34 89 47 86 L54 94 61 86 Q76 89 89 86 L89 136 Q85 144 61 155 L54 148 47 155 Q26 147 19 137Z"/>
+    <clipPath id="inside"><use href="#field"/></clipPath>
+    <!-- The dark quatrefoil is chased into the enamel beneath both castings. -->
+    <g id="face" clip-path="url(#inside)">
+      <use href="#field" fill="url(#enamel)"/>
+      <path d="M54 84 Q66 91 66 101 Q81 96 88 111 Q92 126 74 132 Q77 147 54 154 Q33 148 34 132 Q17 128 20 114 Q23 99 42 101 Q42 91 54 84Z"
+        fill="none" stroke="#8d4949" stroke-opacity=".52"/>
+      <circle cx="54" cy="119" r="21" fill="none" stroke="#230c13" stroke-width="2"/>
+      <circle cx="54" cy="118" r="21" fill="none" stroke="#a36952" stroke-width=".85"/>
+      <path d="M54 89 57 98 54 106 51 98Z M54 132 57 140 54 147 51 140Z"
+        fill="#763737" stroke="#b16b55" stroke-width=".7"/>
+    </g>
+    <!-- One half of a two-edged lance, with cutouts at the barbs. -->
+    <g id="lance">
+      <path d="M0 -2.4 H20 Q24 -2.4 22 -6 Q28 -5 31 -2 L38 0 31 2 Q28 5 22 6 Q24 2.4 20 2.4 H0Z"
+        fill="url(#bevel)" stroke="#42151e" stroke-width="1.8" paint-order="stroke"/>
+      <path d="M0 -.7 H23 Q25 -1.5 24 -4 L32 -.6 37 0 H0Z" fill="#ffe5c2"/>
+      <path d="m24 3.4 2.8 -1.6 3 -1Z" fill="#5c242c"/>
+    </g>
+    <g id="bar"><use href="#lance"/><use href="#lance" transform="rotate(180)"/></g>
+    <g id="ruby">
+      <path d="m0 -6.5 6.5 6.5L0 6.5 -6.5 0Z" fill="url(#silver)" stroke="#38131d"/>
+      <path d="m0 -4.6 4.2 4.6L0 4.7 -4.2 0Z" fill="#941b31"/>
+      <path d="m0 -4.6 -.8 4 -3.4.6Z" fill="#ffe0bd"/>
+      <path d="M-.8 -.6 4.2 0 0 4.7Z" fill="#e44440"/>
+    </g>
+  </defs>
+  <use href="#face"/>
+  <g transform="translate(54 118)">
+    <use href="#bar"/>
+    <use href="#ruby" transform="scale(.7)"/>
+  </g>
+  <g transform="translate(108)">
+    <use href="#face"/>
+    <g transform="translate(54 118)">
+      <use href="#bar" transform="rotate(45) scale(.89)"/>
+      <use href="#bar" transform="rotate(-45) scale(.89)"/>
+      <use href="#ruby"/>
+    </g>
+  </g>
+</svg>
