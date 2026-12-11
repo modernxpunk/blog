@@ -35,7 +35,7 @@
     "@vercel/analytics": "^2.0.1",
     "astro": "^7.4.13",
     "modern-screenshot": "4.7.0",
-    "sharp": "^0.35.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
